@@ -413,6 +413,21 @@ function Stop-BackgroundWork {
     $script:BgInvokeHandle = $null
 }
 
+# True while Deploy changes the site. The window does not close then.
+$script:ApplyRunning = $false
+
+function Request-WorkCancel {
+    # Cancel never stops the pipeline: the worker reads the flag between two steps and reports what it did.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification='The Cancel button.')]
+    param()
+    if (-not $script:BgState -or $script:BgState.Done) { return }
+    $script:BgState['Cancel'] = $true
+    $btnCancelWork.IsEnabled = $false
+    if ($script:ApplyRunning) { Add-LogLine 'Cancel requested. The wave in work finishes first. No further wave starts.' }
+    else { Add-LogLine 'Cancel requested. The read stops before its next step.' }
+    Set-StatusText 'Cancelling...'
+}
+
 function Start-BackgroundWork {
     param(
         [Parameter(Mandatory)][string]$Title,
@@ -456,6 +471,10 @@ function Start-BackgroundWork {
             $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
             $script:IsBusy = $false
             Update-ControlState
+            if ($script:BgState.ErrorMsg) {
+                if ($script:ApplyRunning) { Add-LogLine 'Deploy stopped by an error. Check the site for the software update groups and deployments of this plan.' }
+                $script:ApplyRunning = $false
+            }
             if ($script:BgState.Cancel -and $script:BgState.ErrorMsg -like '*cancelled*') {
                 Add-LogLine 'Cancelled. Nothing was changed.'
                 Set-StatusText 'Cancelled.'
@@ -539,14 +558,7 @@ function Show-Plan {
     Update-StatusBarSummary
 }
 
-$btnCancelWork.Add_Click({
-    if ($script:BgState -and -not $script:BgState.Done) {
-        $script:BgState['Cancel'] = $true
-        $btnCancelWork.IsEnabled = $false
-        Add-LogLine 'Cancel requested. The read stops before its next step.'
-        Set-StatusText 'Cancelling...'
-    }
-})
+$btnCancelWork.Add_Click({ Request-WorkCancel })
 
 $btnBuildPlan.Add_Click({
     $setting = Resolve-UpdatePlannerSetting `
@@ -716,12 +728,20 @@ $btnApply.Add_Click({
         return
     }
     Add-LogLine ('Deploy plan {0}: {1} deployments.' -f $script:Plan.PlanId, $preview.Count)
+    $script:ApplyRunning = $true
     Start-BackgroundWork -Title 'Creating Deployments' -Step 'Creating the deployments...' -Arguments @{ Plan = $script:Plan; Provider = [string]$global:Prefs.SMSProvider } -Work {
         param($A, $S)
-        @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false)
+        @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false -CancelState $S)
     } -OnDone {
         param($r)
+        $script:ApplyRunning = $false
         Show-DeployResult -Action 'Apply' -Results $r
+        $skipped = @($r | Where-Object { $_ -and $_.Message -like 'Cancelled before this wave*' })
+        if ($skipped.Count) {
+            $text = ('Deploy cancelled. Not created: {0}. The deployments that were created stay on the site.' -f (@($skipped | ForEach-Object { $_.Wave }) -join ', '))
+            Add-LogLine $text
+            Set-StatusText $text
+        }
     }
 })
 
@@ -925,6 +945,10 @@ $btnOptions.Add_Click({ Show-OptionsDialog })
 $global:WindowStatePath = Join-Path $PSScriptRoot 'UpdatePlanner.windowstate.json'
 
 $window.Add_Closing({
+    param($s, $e)
+    $null = $s
+    # A deploy in progress is not cut off: the window stays until the deploy has reported.
+    if ($script:ApplyRunning) { $e.Cancel = $true; Request-WorkCancel; return }
     Save-SettingsToPrefs
     Save-WindowState -Window $window -Path $global:WindowStatePath -ExtraState @{ ActiveView = $script:ActiveView }
     Stop-BackgroundWork

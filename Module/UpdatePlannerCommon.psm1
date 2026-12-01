@@ -1197,6 +1197,10 @@ function Invoke-UpdatePlan {
     # .PARAMETER Apply
     # Required to change anything on the site.
     #
+    # .PARAMETER CancelState
+    # A hashtable with a Cancel key. When the key is true, no further wave starts, and each wave that did not start
+    # returns Status Skipped.
+    #
     # .EXAMPLE
     # Invoke-UpdatePlan -Plan $objPlan -Apply -WhatIf
     #
@@ -1232,7 +1236,11 @@ function Invoke-UpdatePlan {
         [System.Management.Automation.PSCredential]$Credential,
 
         [Parameter(Mandatory = $false)]
-        [switch]$Apply
+        [switch]$Apply,
+
+        # The state of the background work. When its Cancel key is true, no further wave is started.
+        [Parameter(Mandatory = $false)]
+        [System.Collections.IDictionary]$CancelState
     )
 
     process {
@@ -1264,6 +1272,19 @@ function Invoke-UpdatePlan {
             foreach ($objWave in $Plan.Waves) {
                 $arrUpdate = @($objWave.Updates)
                 if ($arrUpdate.Count -eq 0) {
+                    continue
+                }
+                # Cancel is read between two waves only: a wave that started (its group and its deployment) finishes.
+                if ($CancelState -and $CancelState['Cancel']) {
+                    [pscustomobject]@{
+                        Wave = $objWave.Name
+                        CollectionId = $objWave.CollectionId
+                        UpdateCount = $arrUpdate.Count
+                        Status = 'Skipped'
+                        AssignmentId = $null
+                        Message = 'Cancelled before this wave. Nothing was created for it.'
+                        Detail = ''
+                    }
                     continue
                 }
                 $strName = 'UpdatePlanner {0} {1}' -f $Plan.PlanId, $objWave.Name

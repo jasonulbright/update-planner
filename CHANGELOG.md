@@ -4,6 +4,11 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Cancel during Deploy now stops before the next wave. The result lists the waves that were not created.
+- The window does not close while Deploy changes the site.
+
 ## [2026.11.23.0017] - 2026-11-23
 
 ## 1 change: send the plan to Deployment Helper with one button

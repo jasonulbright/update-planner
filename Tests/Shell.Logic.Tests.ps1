@@ -321,3 +321,23 @@ Describe 'Script contract' {
         $missing | Where-Object { $_ -notmatch '^(Get|Set|New|Remove|Start|Invoke|Add|Copy)-CM' } | Should -BeNullOrEmpty
     }
 }
+
+
+Describe 'Cancel and Close during Deploy (Q-143)' {
+    BeforeAll { $script:Shell = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'start-updateplanner.ps1') -Raw }
+
+    It 'passes the cancel flag of the background work to the deploy function' {
+        $script:Shell | Should -Match 'Invoke-UpdatePlan -Plan \$A\.Plan -ComputerName \$A\.Provider -Apply -Confirm:\$false -CancelState \$S'
+    }
+
+    It 'never stops the pipeline when Cancel is selected' {
+        $fn = [regex]::Match($script:Shell, '(?s)function Request-WorkCancel \{.*?\r?\n\}').Value
+        $fn | Should -Match "\`$script:BgState\['Cancel'\] = \`$true"
+        $fn | Should -Not -Match 'Stop-BackgroundWork|BeginStop'
+    }
+
+    It 'keeps the window open while Deploy changes the site' {
+        $closing = [regex]::Match($script:Shell, '(?s)\$window\.Add_Closing\(\{.*?\r?\n\}\)').Value
+        $closing | Should -Match 'if \(\$script:ApplyRunning\) \{ \$e\.Cancel = \$true; Request-WorkCancel; return \}'
+    }
+}
