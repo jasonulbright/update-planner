@@ -729,19 +729,36 @@ $btnApply.Add_Click({
     }
     Add-LogLine ('Deploy plan {0}: {1} deployments.' -f $script:Plan.PlanId, $preview.Count)
     $script:ApplyRunning = $true
-    Start-BackgroundWork -Title 'Creating Deployments' -Step 'Creating the deployments...' -Arguments @{ Plan = $script:Plan; Provider = [string]$global:Prefs.SMSProvider } -Work {
-        param($A, $S)
-        @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false -CancelState $S)
-    } -OnDone {
-        param($r)
-        $script:ApplyRunning = $false
-        Show-DeployResult -Action 'Apply' -Results $r
-        $skipped = @($r | Where-Object { $_ -and $_.Message -like 'Cancelled before this wave*' })
-        if ($skipped.Count) {
-            $text = ('Deploy cancelled. Not created: {0}. The deployments that were created stay on the site.' -f (@($skipped | ForEach-Object { $_.Wave }) -join ', '))
-            Add-LogLine $text
-            Set-StatusText $text
+    try {
+        Start-BackgroundWork -Title 'Creating Deployments' -Step 'Creating the deployments...' -Arguments @{ Plan = $script:Plan; Provider = [string]$global:Prefs.SMSProvider } -Work {
+            param($A, $S)
+            @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false -CancelState $S)
+        } -OnDone {
+            param($r)
+            $script:ApplyRunning = $false
+            Show-DeployResult -Action 'Apply' -Results $r
+            $skipped = @($r | Where-Object { $_ -and $_.Message -like 'Cancelled before this wave*' })
+            if ($skipped.Count) {
+                $text = ('Deploy cancelled. Not created: {0}. The deployments that were created stay on the site.' -f (@($skipped | ForEach-Object { $_.Wave }) -join ', '))
+                Add-LogLine $text
+                Set-StatusText $text
+            }
         }
+    }
+    catch {
+        # The window must not stay locked when the background work does not start.
+        $script:ApplyRunning = $false
+        if (-not $script:BgInvokeHandle) {
+            Stop-BackgroundWork
+            $script:IsBusy = $false
+            $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
+            Update-ControlState
+        }
+        Write-Log -Message ('Deploy did not start: {0}' -f $_.Exception.Message) -Level ERROR -Quiet
+        $text = 'Deploy did not start. The log file has the details. Check the site for the software update groups and deployments of this plan.'
+        Add-LogLine $text
+        Set-StatusText $text
+        [void](Show-ThemedMessage -Owner $window -Title 'Deploy Failed' -Message $text -Icon Error)
     }
 })
 

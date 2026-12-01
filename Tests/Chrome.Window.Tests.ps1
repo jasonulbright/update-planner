@@ -120,6 +120,12 @@ BeforeAll {
                             'Show-ThemedMessage' { [void](Show-ThemedMessage -Owner $main -Title 'Build Plan' -Message 'The site code is three letters or digits.' -Icon Warn) }
                             'Show-ConfirmDialog' { [void](Show-ConfirmDialog -Title 'Create Deployments' -Message 'Create the deployments for the plan?' -Owner $main) }
                             'Show-CollectionPickerDialog' { [void](Show-CollectionPickerDialog -Owner $main -Collections $collections -Folders $folders -Title 'Add Wave Collection') }
+                            'Invoke-SuiteUiWork' {
+                                # The work dialog of a site action: read-only work, so the close of the measurement drops it at once.
+                                $workRunspace = New-SuiteBgRunspace -ModulePath (Join-Path $Root 'Lib\SuiteCommon\SuiteCommon.psd1')
+                                try { [void](Invoke-SuiteUiWork -Owner $main -Runspace $workRunspace -ReadOnly -Title 'Site Work' -Message 'Working...' -ScriptBlock { param($State) $null = $State; Start-Sleep -Seconds 30 }) }
+                                finally { $workRunspace.CloseAsync() }
+                            }
                             default { $timer.Stop(); $holder.Error = 'no recipe for ' + $name }
                         }
                     }
