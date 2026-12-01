@@ -48,6 +48,8 @@ BeforeAll {
     $suiteDialog = @($suiteAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and @($n.Body.FindAll($isDialogString, $true)).Count -gt 0 }, $true) | ForEach-Object { $_.Name })
     $called = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Sort-Object -Unique)
     $script:SharedDialogFunction = @($suiteDialog | Where-Object { $called -contains $_ } | Sort-Object -Unique)
+    # The work dialog of Invoke-SuiteUiWork is measured whether or not the start script calls it.
+    $script:SharedDialogFunction = @(@($script:SharedDialogFunction) + @($suiteDialog | Where-Object { $_ -eq 'Invoke-SuiteUiWork' }) | Sort-Object -Unique)
 
     $script:Brushes = Get-AppSuiteBrushOverride -ShellPath $shellPath
     $script:Measured = @{}
@@ -159,6 +161,11 @@ Describe 'Chrome <Theme>' -ForEach $script:ThemeCases -Skip:(-not $script:Window
         $script:SharedDialogFunction.Count | Should -BeGreaterThan 0
         @($script:M.Dialogs | Where-Object { $_.Source -ne 'script' }).Count | Should -Be $script:SharedDialogFunction.Count
         @($script:M.Unmeasured) | Should -BeNullOrEmpty
+    }
+
+    It 'measures the work dialog of Invoke-SuiteUiWork' {
+        $script:SharedDialogFunction | Should -Contain 'Invoke-SuiteUiWork'
+        @($script:M.Dialogs | Where-Object { $_.Source -eq 'Invoke-SuiteUiWork' }).Count | Should -Be 1
     }
 
     It 'gives every dialog the title bar brush of the main window' {
