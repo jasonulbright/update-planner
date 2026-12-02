@@ -104,7 +104,7 @@ param (
 # .NOTES
 # This script does not support positional parameters.
 #
-# Version: 2026.11.23.0017
+# Version: 2026.12.01.0018
 
 Set-StrictMode -Version Latest
 $strModulePath = Join-Path -Path (Split-Path -Path $PSCommandPath -Parent) -ChildPath 'Module'
