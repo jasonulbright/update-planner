@@ -658,6 +658,20 @@ Describe 'Invoke-UpdatePlan' {
         $arrResult[0].Message | Should -BeLike '*software update group UpdatePlanner * (CI_ID 777) was created and still exists*'
     }
 
+    It 'starts no further wave after Cancel, and lists each wave that was not created (Q-143)' {
+        $script:UpCancel = @{ Cancel = $false }
+        Mock -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment { $script:UpCancel.Cancel = $true; [pscustomobject]@{ AssignmentID = 4242 } }
+        try { $arrResult = @(Invoke-UpdatePlan -Plan $script:objPlan -Apply -Confirm:$false -CancelState $script:UpCancel) }
+        finally { $script:UpCancel = $null }
+        $arrResult.Count | Should -BeGreaterThan 1
+        $arrResult[0].Status | Should -Be 'Created'
+        foreach ($objRow in @($arrResult | Select-Object -Skip 1)) {
+            $objRow.Status | Should -Be 'Skipped'
+            $objRow.Message | Should -Be 'Cancelled before this wave. Nothing was created for it.'
+        }
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment -Times 1 -Exactly -Scope It
+    }
+
     It 'reports a failure and continues with the next wave' {
         $script:intCall = 0
         Mock -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment {

@@ -321,3 +321,60 @@ Describe 'Script contract' {
         $missing | Where-Object { $_ -notmatch '^(Get|Set|New|Remove|Start|Invoke|Add|Copy)-CM' } | Should -BeNullOrEmpty
     }
 }
+
+
+Describe 'Cancel and Close during Deploy (Q-143)' {
+    BeforeAll { $script:Shell = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'start-updateplanner.ps1') -Raw }
+
+    It 'passes the cancel flag of the background work to the deploy function' {
+        $script:Shell | Should -Match 'Invoke-UpdatePlan -Plan \$A\.Plan -ComputerName \$A\.Provider -Apply -Confirm:\$false -CancelState \$S'
+    }
+
+    It 'never stops the pipeline when Cancel is selected' {
+        $fn = [regex]::Match($script:Shell, '(?s)function Request-WorkCancel \{.*?\r?\n\}').Value
+        $fn | Should -Match "\`$script:BgState\['Cancel'\] = \`$true"
+        $fn | Should -Not -Match 'Stop-BackgroundWork|BeginStop'
+    }
+
+    It 'keeps the window open while Deploy changes the site' {
+        $closing = [regex]::Match($script:Shell, '(?s)\$window\.Add_Closing\(\{.*?\r?\n\}\)').Value
+        $closing | Should -Match 'if \(\$script:ApplyRunning\) \{ \$e\.Cancel = \$true; Request-WorkCancel; return \}'
+    }
+}
+
+Describe 'Deploy that does not start leaves the window free (Q-143)' {
+    It 'clears the mark of a running deploy, resets the progress and reports it' {
+        Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
+        $found = @($script:Ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and
+                    $n.Member.Extent.Text -eq 'Add_Click' -and $n.Expression.Extent.Text -eq '$btnApply' }, $true))
+        $found.Count | Should -Be 1
+        $body = $found[0].Arguments[0].ScriptBlock.Extent.Text
+        $handler = [scriptblock]::Create($body.Substring(1, $body.Length - 2))
+
+        $script:Reported = New-Object System.Collections.Generic.List[string]
+        function Test-UpdatePlanApplyAllowed { param($Plan) $null = $Plan; [pscustomobject]@{ IsAllowed = $true; Reasons = @() } }
+        function Get-UpdatePlanDeploymentPreview { param($Plan) $null = $Plan; [pscustomobject]@{ Collection = 'Pilot'; UpdateCount = 1; Start = 'a'; Deadline = 'b' } }
+        function Show-ConfirmDialog { param($Title, $Message, $Owner) $null = $Title, $Message, $Owner; $true }
+        function Start-BackgroundWork { param($Title, $Step, $Arguments, $Work, $OnDone) $null = $Title, $Step, $Arguments, $Work, $OnDone; $script:IsBusy = $true; throw 'the runspace did not open' }
+        function Stop-BackgroundWork { }
+        function Update-ControlState { }
+        function Add-LogLine { param($Message) $script:Reported.Add([string]$Message) }
+        function Set-StatusText { param($Text) $null = $Text }
+        Set-Item -Path 'function:Write-Log' -Value { param($Message, $Level, [switch]$Quiet) $null = $Message, $Level, $Quiet }
+        function Show-ThemedMessage { param($Owner, $Title, $Message, $Icon) $null = $Owner, $Message, $Icon; $script:Reported.Add([string]$Title) }
+        $global:Prefs = @{ SiteCode = 'ABC'; SMSProvider = 'sms01' }
+        $script:Plan = [pscustomobject]@{ PlanId = 'P1'; SiteCode = 'ABC' }
+        $toggleActions = [pscustomobject]@{ IsOn = $true }
+        $progressOverlay = [pscustomobject]@{ Visibility = [System.Windows.Visibility]::Visible }
+        $window = $null
+        $script:BgInvokeHandle = $null
+        $script:ApplyRunning = $false
+
+        { & $handler } | Should -Not -Throw
+        $script:ApplyRunning | Should -BeFalse
+        $script:IsBusy | Should -BeFalse
+        $progressOverlay.Visibility | Should -Be ([System.Windows.Visibility]::Collapsed)
+        $script:Reported -join '|' | Should -Match 'Deploy did not start'
+        $script:Reported -join '|' | Should -Not -Match 'runspace did not open'
+    }
+}
