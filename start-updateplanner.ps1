@@ -23,7 +23,7 @@
 
 .NOTES
     ScriptName : start-updateplanner.ps1
-    Version    : 2026.11.23.0017
+    Version    : 2026.12.01.0018
     Updated    : 2026-11-07
 #>
 
