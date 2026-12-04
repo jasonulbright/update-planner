@@ -513,6 +513,54 @@ Describe 'Connect-UpSite' {
     }
 }
 
+Describe 'Connect-UpSite and the import of the console module' {
+    # A stand-in in the module scope answers as the import of the console module does for a second saved connection of one
+    # site: an error of the import command, which ends the import only under -ErrorAction Stop.
+    BeforeEach {
+        Mock -ModuleName UpdatePlannerCommon Resolve-ConfigurationManagerModulePath { 'C:\Console\bin\ConfigurationManager.psd1' }
+        Mock -ModuleName UpdatePlannerCommon Get-Module { } -ParameterFilter { $Name -eq 'ConfigurationManager' }
+        Mock -ModuleName UpdatePlannerCommon Get-PSDrive { }
+        Mock -ModuleName UpdatePlannerCommon New-PSDrive { }
+        Mock -ModuleName UpdatePlannerCommon Set-Location { }
+        Mock -ModuleName UpdatePlannerCommon Get-CMSite { [pscustomobject]@{ SiteCode = 'XYZ' } }
+        InModuleScope UpdatePlannerCommon {
+            function script:Import-Module {
+                [CmdletBinding()]
+                param([Parameter()]$Name, [switch]$DisableNameChecking)
+                $null = $Name, $DisableNameChecking
+                $fault = New-Object -TypeName 'System.InvalidOperationException' -ArgumentList "A drive with the name 'XYZ' already exists."
+                $PSCmdlet.WriteError((New-Object -TypeName 'System.Management.Automation.ErrorRecord' -ArgumentList $fault, 'DriveAlreadyExists', 'ResourceExists', $null))
+            }
+        }
+    }
+    AfterEach {
+        InModuleScope UpdatePlannerCommon { Remove-Item -LiteralPath 'function:\Import-Module' -ErrorAction SilentlyContinue }
+    }
+
+    It 'opens the site when the import reports a drive that exists already' {
+        Mock -ModuleName UpdatePlannerCommon Get-Command { 'loaded' } -ParameterFilter { $Name -eq 'Get-CMSite' }
+        $objConnection = InModuleScope UpdatePlannerCommon {
+            $ErrorActionPreference = 'Stop'
+            Connect-UpSite -ComputerName 'sms01' -SiteCode 'XYZ'
+        }
+        $objConnection.CreatedDrive | Should -BeTrue
+        Should -Invoke -ModuleName UpdatePlannerCommon New-PSDrive -Times 1 -Exactly -Scope It
+    }
+
+    It 'fails and keeps the import error when the import gives no cmdlets' {
+        Mock -ModuleName UpdatePlannerCommon Get-Command { } -ParameterFilter { $Name -eq 'Get-CMSite' }
+        $strReason = InModuleScope UpdatePlannerCommon {
+            try {
+                $null = Connect-UpSite -ComputerName 'sms01' -SiteCode 'XYZ'
+            } catch {
+                $_.Exception.Message
+            }
+        }
+        $strReason | Should -BeLike '*did not load from C:\Console\bin\ConfigurationManager.psd1*already exists*'
+        Should -Invoke -ModuleName UpdatePlannerCommon New-PSDrive -Times 0 -Exactly -Scope It
+    }
+}
+
 Describe 'Test-UpLocalComputerName' {
     BeforeEach {
         Mock -ModuleName UpdatePlannerCommon Get-UpLocalComputerIdentity {
