@@ -17,7 +17,7 @@ All notable changes to Update Planner are documented in this file.
 - Reconnect when the site drive names another server than the provider.
 - Write the shared site file from one process at a time.
 - Report a save that could not update the shared site file.
-- Copy old site data again at the next start while a conflict is open.
+- Retry old site data after a conflict, and keep files already copied.
 
 ## [2026.12.01.0018] - 2026-12-01
 
