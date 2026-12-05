@@ -2,6 +2,23 @@
 
 All notable changes to Update Planner are documented in this file.
 
+## [2026.12.05.0019] - 2026-12-05
+
+## 7 changes: the site connection works with a site saved twice
+
+### Changed
+
+- Synchronize the shared SuiteCommon module.
+
+### Fixed
+
+- Connect when the ConfigMgr console saved one site twice.
+- Refuse a connection to another site than the one asked for.
+- Reconnect when the site drive names another server than the provider.
+- Write the shared site file from one process at a time.
+- Report a save that could not update the shared site file.
+- Copy old site data again at the next start while a conflict is open.
+
 ## [2026.12.01.0018] - 2026-12-01
 
 ## 2 fixes: Cancel stops Deploy between waves and the window stays open
