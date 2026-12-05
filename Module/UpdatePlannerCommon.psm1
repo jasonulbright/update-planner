@@ -220,7 +220,7 @@ function Connect-UpSite {
     # .NOTES
     # This function does not support positional parameters.
     #
-    # Version: 1.0.20261205.0
+    # Version: 1.0.20261204.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (

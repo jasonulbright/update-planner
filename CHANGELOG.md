@@ -2,7 +2,7 @@
 
 All notable changes to Update Planner are documented in this file.
 
-## [2026.12.05.0019] - 2026-12-05
+## [2026.12.04.0019] - 2026-12-04
 
 ## 2 changes: the site connection works with a site saved twice
 
