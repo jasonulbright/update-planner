@@ -220,7 +220,7 @@ function Connect-UpSite {
     # .NOTES
     # This function does not support positional parameters.
     #
-    # Version: 1.0.20261106.0
+    # Version: 1.0.20261204.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -245,7 +245,14 @@ function Connect-UpSite {
         $strSiteDrive = '{0}:' -f $SiteCode
         try {
             if (-not (Get-Module -Name 'ConfigurationManager')) {
-                Import-Module -Name $objCheck.Path -DisableNameChecking -ErrorAction Stop
+                # The module makes a site drive for each saved connection of the console while it loads. Two saved
+                # connections of one site give "A drive with the name '<code>' already exists". That error must not
+                # stop the work. The cmdlets decide.
+                $arrImportError = @()
+                Import-Module -Name $objCheck.Path -DisableNameChecking -ErrorAction SilentlyContinue -ErrorVariable arrImportError
+                if (-not (Get-Command -Name Get-CMSite -ErrorAction SilentlyContinue)) {
+                    throw ('The ConfigurationManager module did not load from {0}. {1}' -f $objCheck.Path, (@($arrImportError) -join '; '))
+                }
             }
             # Windows refuses credentials on a local WMI connection, so a local SMS
             # Provider uses the signed-in account.
