@@ -2,6 +2,14 @@
 
 All notable changes to Update Planner are documented in this file.
 
+## [2026.12.07.0020] - 2026-12-07
+
+## Drops 6 more secret names when site data is copied
+
+### Changed
+
+- Drop six more secret names from the shared site file copy.
+
 ## [2026.12.05.0019] - 2026-12-05
 
 ## 7 changes: the site connection works with a site saved twice
