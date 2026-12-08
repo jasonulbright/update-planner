@@ -2,6 +2,15 @@
 
 All notable changes to Update Planner are documented in this file.
 
+## [2026.12.07.0021] - 2026-12-07
+
+## 0 internal references left in the lexicon copy
+
+### Changed
+
+- Remove internal references from the lexicon copy.
+- Load the shared library under a portable PowerShell 7.
+
 ## [2026.12.07.0020] - 2026-12-07
 
 ## Drops 6 more secret names when site data is copied
