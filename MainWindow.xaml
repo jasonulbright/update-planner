@@ -315,7 +315,7 @@
                 <DockPanel LastChildFill="False">
                     <Button x:Name="btnBuildPlan" DockPanel.Dock="Left" Content="Build Plan"
                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="120"
-                            ToolTip="Get the updates, collections and deployments from the site and build the plan."/>
+                            ToolTip="Get the software updates, collections and deployments from the site and build the plan."/>
                     <Button x:Name="btnLoadCollections" DockPanel.Dock="Left" Content="Load Collections"
                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="140"
                             ToolTip="Get the device collections and the console folders from the site."/>
@@ -583,7 +583,7 @@
                     <TextBlock x:Name="lblLogOutput" DockPanel.Dock="Top" Text="Log Output"
                                FontSize="10" FontWeight="SemiBold"
                                Margin="8,6,0,4"/>
-                    <TextBox x:Name="txtLog" ToolTip="The messages that the tool wrote during this session."
+                    <TextBox x:Name="txtLog" ToolTip="The messages that the app writes while it works."
                              IsReadOnly="True"
                              TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto"
