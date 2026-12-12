@@ -331,7 +331,7 @@
                                 ToolTip="Save the plan as an HTML report."/>
                         <Button x:Name="btnSendHandoff" Content="Send Plan"
                                 Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100" Margin="0"
-                                ToolTip="Save the plan for Deployment Helper to import. This replaces the previous plan for this site."/>
+                                ToolTip="Save the plan for Deployment Helper to import, replacing the previous plan for this site."/>
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -450,9 +450,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>
-                        <TabItem x:Name="tabSkipped" ToolTip="Show the skipped updates that the plan lists, with the reason for each. Expired and unneeded updates are only counted." Controls:HeaderedControlHelper.HeaderFontSize="13">
+                        <TabItem x:Name="tabSkipped" ToolTip="Show the skipped updates with the reason for each; expired and unneeded updates are only counted." Controls:HeaderedControlHelper.HeaderFontSize="13">
                             <TabItem.Header><TextBlock x:Name="txtTabSkipped" Text="Skipped Updates" Style="{StaticResource TabHeaderText}"/></TabItem.Header>
-                            <DataGrid x:Name="gridSkipped" ToolTip="The skipped updates that the plan lists, with the reason for each. Expired and unneeded updates are only counted."
+                            <DataGrid x:Name="gridSkipped" ToolTip="The skipped updates with the reason for each; expired and unneeded updates are only counted."
                                       Style="{StaticResource ViewDataGrid}"
                                       ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                                       CellStyle="{StaticResource GridCellStyle}">
