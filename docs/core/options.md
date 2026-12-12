@@ -48,7 +48,7 @@ The message boxes of the dialog carry the title **Update Planner**, not the titl
 
 The AppPackager Suite launcher chooses the site. Update Planner keeps the data of each site in its own folder: `%LOCALAPPDATA%\AppPackagerData\sites\<SITE>\tools\update-planner`, for example `sites\AB1\tools\update-planner`. The folder holds the wave list, the SMS Provider, the action log and the reports of that site. Site CD2 has its own wave list and its own reports. They never show the data of site AB1.
 
-When a site is chosen, the **Site Code** box is read-only. Point at the box to read the tooltip: "The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it." The **SMS Provider FQDN** box stays editable. The tool saves it with the site.
+When a site is chosen, the **Site Code** box is read-only. Point at the box to read the tooltip: "Change the site in the AppPackager Suite launcher, then restart this tool." The **SMS Provider FQDN** box stays editable. The tool saves it with the site.
 
 ![The read-only Site Code box when the launcher chose a site](../images/options-site.png)
 
