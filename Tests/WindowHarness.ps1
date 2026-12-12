@@ -75,10 +75,10 @@ $script:HarnessBootstrap = {
         $reader = New-Object System.Xml.XmlNodeReader $xaml
         $w = [System.Windows.Markup.XamlReader]::Load($reader)
         $w.WindowStartupLocation = 'Manual'
-        # SUITE_VISIBLE_WINDOWS=1 (the visible lab run in the labadmin session) shows a window that has the default off-screen position at 80,80.
+        # SUITE_VISIBLE_WINDOWS=1 (the visible lab run in the labadmin session) shows a window that has the default off-screen position at the top left of the screen.
         $visible = ($env:SUITE_VISIBLE_WINDOWS -eq '1')
-        if ($visible -and $Left -eq -32000) { $Left = 80 }
-        if ($visible -and $Top -eq -32000) { $Top = 80 }
+        if ($visible -and $Left -eq -32000) { $Left = 0 }
+        if ($visible -and $Top -eq -32000) { $Top = 0 }
         $w.Left = $Left; $w.Top = $Top
         $w.ShowInTaskbar = $visible
         # No size given: the design size, the work area of the session (a floor of 1280x800 for a small CI work area).
