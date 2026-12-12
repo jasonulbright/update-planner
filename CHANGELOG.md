@@ -2,6 +2,16 @@
 
 All notable changes to Update Planner are documented in this file.
 
+## [2026.12.12.0022] - 2026-12-12
+
+## 19 tooltips reworded or added in Update Planner
+
+### Changed
+
+- Reword 9 tooltips so they use the same words as the other tools.
+- Add tooltips to 10 controls that had none.
+- Say "dialog" in the tips of the dialog buttons.
+
 ## [2026.12.07.0021] - 2026-12-07
 
 ## 0 internal references left in the lexicon copy
