@@ -29,6 +29,8 @@ A plan. Before **Build Plan**, the page shows "Build a plan to see the report." 
 
 The Markdown report holds the plan ID, the generation time, the mode ("plan only"), the site state and one section for each wave. A wave section has the collection, the start, the deadline, the maintenance windows on the collection and a table of the updates. With **Include WSUS Counts**, the site state also has a WSUS line.
 
+The site state shows the error code of the last WSUS synchronization. A code other than 0 is written as hexadecimal, with the text of the code in parentheses when the text is known.
+
 ![The Markdown report of a plan that used Include WSUS Counts](../images/report-markdown-wsus.png)
 
 ### Copy the report

@@ -31,7 +31,7 @@ Deployment Helper uses the term ring for one wave of a rollout. In ConfigMgr, th
 | `Rings[].MemberCount`, `MaintenanceWindows`, `StartDate`, `DeadlineDate` | Extra. Information for the review. |
 | `Rings[].Updates[]` | Extra. The planned updates of the wave: `Sequence`, `CIId`, `ArticleId`, `Title`, `Severity`, `SeverityName`, `NeededDevices`. |
 | `Producer`, `CreatedUtc`, `Site` | Extra. The header of the file that **Send Plan** writes: `Producer` (`Name` `UpdatePlanner` and `Version`), `CreatedUtc` (`yyyy-MM-ddTHH:mm:ssZ`, the time of the send) and `Site` (`SiteCode`). **Export JSON** does not write them. A reader that needs the age of a file refuses a file with no valid `CreatedUtc`. |
-| `UpdatePlanner` | Extra. `PlanId`, `GeneratedAt`, `ComputerName`, `SiteCode`, `Parameters`, `Summary`, `Sync`, `Wsus`, `Skipped[]`. |
+| `UpdatePlanner` | Extra. `PlanId`, `GeneratedAt`, `ComputerName`, `SiteCode`, `Parameters`, `Summary`, `Sync`, `Wsus`, `Skipped[]`. `Sync` holds the error code of the last synchronization as a number (`LastSyncErrorCode`) and its text (`LastSyncErrorText`, empty when there is none). |
 
 ## Rules for Deployment Helper
 

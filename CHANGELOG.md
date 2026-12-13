@@ -2,6 +2,18 @@
 
 All notable changes to Update Planner are documented in this file.
 
+## [Unreleased]
+
+## [2026.12.12.0023] - 2026-12-12
+
+## WSUS synchronization error codes with their text
+
+### Changed
+
+- Update the shared library copy. It can give the text of an error code.
+- The reports show a WSUS synchronization error code other than 0 as hexadecimal, with the text of the code when it is known.
+- The JSON export adds the field `LastSyncErrorText` and keeps the number.
+
 ## [2026.12.12.0022] - 2026-12-12
 
 ## 19 tooltips reworded or added in Update Planner

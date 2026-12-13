@@ -482,6 +482,58 @@ function ConvertTo-UpSeverityName {
     }
 }
 
+function ConvertTo-UpErrorCodeLabel {
+    # .SYNOPSIS
+    # Returns a ConfigMgr error code as text for a report.
+    #
+    # .DESCRIPTION
+    # 0 and an empty value stay as they are. Any other code is written as hexadecimal, and the
+    # text of the code follows in parentheses when Get-SuiteErrorText (SuiteCommon) has one.
+    #
+    # .PARAMETER Code
+    # The error code, as a signed or unsigned 32-bit number.
+    #
+    # .EXAMPLE
+    # $strLabel = ConvertTo-UpErrorCodeLabel -Code -2016410844
+    #
+    # # $strLabel starts with '0x87D00324'.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string] The label.
+    #
+    # .NOTES
+    # PRIVATE/INTERNAL HELPER. This function is not part of the public API surface.
+    # Its parameters, return shape, and positional contract may change without notice.
+    #
+    # This function does not support positional parameters.
+    #
+    # Version: 1.0.20261212.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [AllowNull()]
+        [AllowEmptyString()]
+        [object]$Code
+    )
+
+    process {
+        if ([string]::IsNullOrEmpty([string]$Code) -or [long]$Code -eq 0) {
+            return [string]$Code
+        }
+        # The 32 bits of the code as an unsigned number, so that X8 gives 8 digits.
+        $longNumber = [long]$Code
+        if ($longNumber -lt 0) { $longNumber += 4294967296 }
+        $strLabel = '0x{0:X8}' -f $longNumber
+        $strText = $(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $Code })
+        if ($strText) { $strLabel = '{0} ({1})' -f $strLabel, $strText }
+        $strLabel
+    }
+}
+
 function ConvertTo-UpMarkdown {
     # .SYNOPSIS
     # Renders an update plan as a Markdown review document.
@@ -533,7 +585,7 @@ function ConvertTo-UpMarkdown {
             $listLine.Add(('- {0}: {1}' -f $objProperty.Name, $objProperty.Value))
         }
         if ($null -ne $Plan.Sync) {
-            $listLine.Add(('- Last Successful WSUS Synchronization: {0} (error code {1}, source {2})' -f $Plan.Sync.LastSuccessfulSyncTime, $Plan.Sync.LastSyncErrorCode, $Plan.Sync.Source))
+            $listLine.Add(('- Last Successful WSUS Synchronization: {0} (error code {1}, source {2})' -f $Plan.Sync.LastSuccessfulSyncTime, (ConvertTo-UpErrorCodeLabel -Code $Plan.Sync.LastSyncErrorCode), $Plan.Sync.Source))
         }
         if ($null -ne $Plan.Wsus) {
             $listLine.Add(('- WSUS: {0} updates, {1} approved, {2} declined, {3} expired, {4} computers' -f $Plan.Wsus.UpdateCount, $Plan.Wsus.ApprovedUpdateCount, $Plan.Wsus.DeclinedUpdateCount, $Plan.Wsus.ExpiredUpdateCount, $Plan.Wsus.ComputerTargetCount))
@@ -750,6 +802,7 @@ function Get-UpdatePlannerState {
                     Source = [string]$objSyncRow.WSUSSourceServer
                     LastSuccessfulSyncTime = $objSyncRow.LastSuccessfulSyncTime
                     LastSyncErrorCode = $objSyncRow.LastSyncErrorCode
+                    LastSyncErrorText = [string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $objSyncRow.LastSyncErrorCode })
                 }
             }
 
@@ -2085,7 +2138,7 @@ function ConvertTo-UpdatePlanHtml {
             $listLine.Add(('<tr><th>{0}</th><td>{1}</td></tr>' -f (& $scriptBlockEncode $objProperty.Name), (& $scriptBlockEncode $objProperty.Value)))
         }
         if ($null -ne $Plan.Sync) {
-            $listLine.Add(('<tr><th>Last Successful WSUS Synchronization</th><td>{0} (error code {1})</td></tr>' -f (& $scriptBlockEncode $Plan.Sync.LastSuccessfulSyncTime), (& $scriptBlockEncode $Plan.Sync.LastSyncErrorCode)))
+            $listLine.Add(('<tr><th>Last Successful WSUS Synchronization</th><td>{0} (error code {1})</td></tr>' -f (& $scriptBlockEncode $Plan.Sync.LastSuccessfulSyncTime), (& $scriptBlockEncode (ConvertTo-UpErrorCodeLabel -Code $Plan.Sync.LastSyncErrorCode))))
         }
         $listLine.Add('</table>')
         foreach ($objWave in @($Plan.Waves)) {

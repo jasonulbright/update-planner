@@ -241,11 +241,51 @@ Describe 'Export-UpdatePlan' {
     }
 }
 
+Describe 'WSUS synchronization error code in the reports' {
+    BeforeAll {
+        function New-TestSyncPlan {
+            param ([long]$Code)
+            $objPlan = New-UpdatePlan -State (New-TestState) -StartDate ([datetime]'2026-11-07')
+            $objPlan.Sync = [pscustomobject]@{ WsusServerName = 'wsus'; Source = 'Microsoft Update'; LastSuccessfulSyncTime = '2026-11-05 02:02'; LastSyncErrorCode = $Code; LastSyncErrorText = 'Sample text.' }
+            $objPlan
+        }
+    }
+
+    It 'keeps a code of 0 as it is' {
+        Mock -ModuleName UpdatePlannerCommon Get-SuiteErrorText { 'Sample text.' }
+        $objPlan = New-TestSyncPlan -Code 0
+        ConvertTo-UpdatePlanMarkdown -Plan $objPlan | Should -BeLike '*(error code 0, source Microsoft Update)*'
+        ConvertTo-UpdatePlanHtml -Plan $objPlan | Should -BeLike '*(error code 0)</td>*'
+        Should -Invoke -ModuleName UpdatePlannerCommon Get-SuiteErrorText -Times 0 -Exactly
+    }
+
+    It 'writes a nonzero code as hexadecimal with its text' {
+        Mock -ModuleName UpdatePlannerCommon Get-SuiteErrorText { 'Sample text.' }
+        $objPlan = New-TestSyncPlan -Code -2016410844
+        ConvertTo-UpdatePlanMarkdown -Plan $objPlan | Should -BeLike '*(error code 0x87D00324 (Sample text.), source Microsoft Update)*'
+        ConvertTo-UpdatePlanHtml -Plan $objPlan | Should -BeLike '*(error code 0x87D00324 (Sample text.))</td>*'
+    }
+
+    It 'writes the hexadecimal code only when the code has no text' {
+        Mock -ModuleName UpdatePlannerCommon Get-SuiteErrorText { '' }
+        $objPlan = New-TestSyncPlan -Code 2147500037
+        ConvertTo-UpdatePlanMarkdown -Plan $objPlan | Should -BeLike '*(error code 0x80004005, source Microsoft Update)*'
+    }
+
+    It 'keeps the number and the text in the JSON export' {
+        $objPlan = New-TestSyncPlan -Code -2016410844
+        $objSync = (ConvertTo-UpdatePlanJson -Plan $objPlan | ConvertFrom-Json).UpdatePlanner.Sync
+        $objSync.LastSyncErrorCode | Should -Be -2016410844
+        $objSync.LastSyncErrorText | Should -Be 'Sample text.'
+    }
+}
+
 Describe 'Get-UpdatePlannerState' {
     BeforeAll {
         $script:strProvider = 'provider.test'
         Mock -ModuleName UpdatePlannerCommon Connect-UpSite { [pscustomobject]@{ SiteCode = 'ABC'; ComputerName = 'provider.test'; PreviousLocation = 'C:\'; CreatedDrive = $true } }
         Mock -ModuleName UpdatePlannerCommon Disconnect-UpSite { }
+        Mock -ModuleName UpdatePlannerCommon Get-SuiteErrorText { '' }
         Mock -ModuleName UpdatePlannerCommon Get-CMSoftwareUpdateSyncStatus {
             [pscustomobject]@{ WSUSServerName = 'SMS01'; WSUSSourceServer = 'Microsoft Update'; LastSuccessfulSyncTime = [datetime]'2026-11-05'; LastSyncErrorCode = 0 }
         }
@@ -285,6 +325,8 @@ Describe 'Get-UpdatePlannerState' {
         @($objState.Deployments).Count | Should -Be 1
         $objState.Deployments[0].AssignedCIds | Should -Contain 1
         $objState.Sync.WsusServerName | Should -Be 'SMS01'
+        $objState.Sync.LastSyncErrorCode | Should -Be 0
+        $objState.Sync.LastSyncErrorText | Should -Be ''
     }
 
     It 'opens the site drive with the site code and the provider, and closes it' {
