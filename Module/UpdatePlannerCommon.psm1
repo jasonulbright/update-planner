@@ -528,7 +528,7 @@ function ConvertTo-UpErrorCodeLabel {
         $longNumber = [long]$Code
         if ($longNumber -lt 0) { $longNumber += 4294967296 }
         $strLabel = '0x{0:X8}' -f $longNumber
-        $strText = Get-SuiteErrorText -Code $Code
+        $strText = $(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $Code })
         if ($strText) { $strLabel = '{0} ({1})' -f $strLabel, $strText }
         $strLabel
     }
@@ -802,7 +802,7 @@ function Get-UpdatePlannerState {
                     Source = [string]$objSyncRow.WSUSSourceServer
                     LastSuccessfulSyncTime = $objSyncRow.LastSuccessfulSyncTime
                     LastSyncErrorCode = $objSyncRow.LastSyncErrorCode
-                    LastSyncErrorText = [string](Get-SuiteErrorText -Code $objSyncRow.LastSyncErrorCode)
+                    LastSyncErrorText = [string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $objSyncRow.LastSyncErrorCode })
                 }
             }
 
