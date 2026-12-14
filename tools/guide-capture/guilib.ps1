@@ -135,9 +135,17 @@ function Register-RunProcess($Process, [string]$Key) {
     $script:AppProcs[$Key] = $Process
     ('{0}|{1}' -f $Process.Id, $Process.StartTime.Ticks) | Add-Content -LiteralPath $script:RunLedger
 }
+# The captured app runs with its tooltips off: a tooltip that keyboard focus or a parked pointer opens would cover part of an image.
+$script:NoTips = Join-Path $PSScriptRoot 'notips.ps1'
+@(
+    'param([string]$App)'
+    'Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase'
+    '[System.Windows.EventManager]::RegisterClassHandler([System.Windows.FrameworkElement], [System.Windows.FrameworkElement]::ToolTipOpeningEvent, [System.Windows.Controls.ToolTipEventHandler] { if ($args[0].IsEnabled) { $args[1].Handled = $true } })'
+    '& $App'
+) | Set-Content -LiteralPath $script:NoTips -Encoding ASCII
 function Start-AppProcess([string]$Script) {
     # The app runs in a job of its own (ProcessJob.ps1). Everything that the app starts joins that job.
-    $run = Start-JobProcess -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', ('"{0}"' -f (Join-Path $appDir $Script)))
+    $run = Start-JobProcess -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', ('"' + $script:NoTips + '"'), ('"{0}"' -f (Join-Path $appDir $Script)))
     $script:AppRuns[$Script] = $run
     Register-RunProcess $run.Process $Script
     $script:proc = $run.Process
