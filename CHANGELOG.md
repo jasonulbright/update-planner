@@ -4,6 +4,14 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.14.0024] - 2026-12-14
+
+## The guide images show the current application
+
+### Changed
+
+- Retake the guide images with the current application.
+
 ## [2026.12.12.0023] - 2026-12-12
 
 ## WSUS synchronization error codes with their text

@@ -82,6 +82,9 @@ Describe 'A stop of the app ends only the job of the app' {
         $script:AppProcs = @{}
         $script:AppRuns = @{}
         $pidFile = Join-Path $TestDrive 'child.txt'
+        # Start-AppProcess runs the app through this wrapper, which guilib.ps1 writes when the capture loads it.
+        $script:NoTips = Join-Path $TestDrive 'notips.ps1'
+        Set-Content -LiteralPath $script:NoTips -Encoding Ascii -Value '. $args[0]'
         # A stand-in for the app: it starts a child, as the app starts a browser for a report.
         Set-Content -LiteralPath (Join-Path $TestDrive 'app.ps1') -Encoding Ascii -Value @(
             '$c = Start-Process ping.exe -ArgumentList ''-n'', ''120'', ''127.0.0.1'' -PassThru -WindowStyle Hidden'
