@@ -1035,8 +1035,8 @@ Describe 'Title Case in the labels of the reports and the save dialogs (D-103)' 
         $arrText = @([regex]::Matches($strHtml, '<(?:h1|h2|th)>([^<]+)</(?:h1|h2|th)>') | ForEach-Object { $_.Groups[1].Value } | ForEach-Object { ($_ -replace ':.*$', '') })
         $arrText.Count | Should -BeGreaterThan 8
         @($arrText | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
-        $strHtml | Should -BeLike '*Maintenance Windows: *'
-        $strHtml | Should -Not -BeLike '*Maintenance windows*'
+        $strHtml | Should -MatchExactly 'Maintenance Windows: '
+        $strHtml | Should -Not -MatchExactly 'Maintenance windows'
     }
 
     It 'has Title Case for every file type entry of the save dialogs' {
