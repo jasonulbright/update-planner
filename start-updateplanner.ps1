@@ -634,9 +634,9 @@ function Save-TextExport {
         Add-LogLine ('Exported {0}: {1}' -f $Kind, $written)
     }
 }
-$btnExportJson.Add_Click({     Save-TextExport -Kind 'JSON'     -Extension 'json' -Filter 'JSON files (*.json)|*.json'     -Text (ConvertTo-UpdatePlanJson -Plan $script:Plan) })
-$btnExportMarkdown.Add_Click({ Save-TextExport -Kind 'Markdown' -Extension 'md'   -Filter 'Markdown files (*.md)|*.md'     -Text (ConvertTo-UpdatePlanMarkdown -Plan $script:Plan) })
-$btnExportHtml.Add_Click({     Save-TextExport -Kind 'HTML'     -Extension 'html' -Filter 'HTML files (*.html)|*.html'     -Text (ConvertTo-UpdatePlanHtml -Plan $script:Plan) })
+$btnExportJson.Add_Click({     Save-TextExport -Kind 'JSON'     -Extension 'json' -Filter 'JSON Files (*.json)|*.json'     -Text (ConvertTo-UpdatePlanJson -Plan $script:Plan) })
+$btnExportMarkdown.Add_Click({ Save-TextExport -Kind 'Markdown' -Extension 'md'   -Filter 'Markdown Files (*.md)|*.md'     -Text (ConvertTo-UpdatePlanMarkdown -Plan $script:Plan) })
+$btnExportHtml.Add_Click({     Save-TextExport -Kind 'HTML'     -Extension 'html' -Filter 'HTML Files (*.html)|*.html'     -Text (ConvertTo-UpdatePlanHtml -Plan $script:Plan) })
 $btnSendHandoff.Add_Click({
     if (-not $script:Plan) { Add-LogLine 'Send to Deployment Helper: build a plan first.'; return }
     $objSend = Send-UpdatePlanHandoff -Plan $script:Plan -ProducerVersion $script:AppVersion -Site $script:Site

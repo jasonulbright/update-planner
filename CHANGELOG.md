@@ -4,6 +4,10 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Write the file type entries of the save dialogs and the field labels of the Markdown and HTML reports in Title Case. Saved settings and plan files do not change.
+
 ## [2026.12.14.0024] - 2026-12-14
 
 ## The guide images show the current application

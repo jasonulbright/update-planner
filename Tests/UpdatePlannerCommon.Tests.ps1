@@ -1003,3 +1003,74 @@ Describe 'Handoff of the plan to Deployment Helper' {
         (Get-Content -LiteralPath $objResult.Path -Raw) | Should -Not -Match '(?i)"[A-Za-z]*(token|secret|password|apikey|credential|webhook)[A-Za-z]*"\s*:'
     }
 }
+
+Describe 'Title Case in the labels of the reports and the save dialogs (D-103)' {
+    BeforeAll {
+        . (Join-Path -Path (Join-Path -Path $script:strRepositoryRoot -ChildPath 'Tests') -ChildPath 'ThemeGuardHelpers.ps1')
+        $script:objPlan = New-UpdatePlan -State (New-TestState) -StartDate ([datetime]'2026-12-01') -WaveSpacingDays 7 -DeadlineDays 3
+        $script:strShellText = Get-Content -LiteralPath (Join-Path -Path $script:strRepositoryRoot -ChildPath 'start-updateplanner.ps1') -Raw
+    }
+
+    It 'has Title Case for every field label of the Markdown report' {
+        $arrLine = @((ConvertTo-UpdatePlanMarkdown -Plan $script:objPlan) -split "`r?`n")
+        $arrLabel = @(foreach ($strLine in $arrLine) { if ($strLine -match '^\s*- ([^:|]+):') { $Matches[1] } })
+        $arrLabel.Count | Should -BeGreaterThan 8
+        $arrLabel | Should -Contain 'Maintenance Windows on the Collection'
+        $arrLabel | Should -Contain 'Updates in This Wave'
+        @($arrLabel | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+    }
+
+    It 'has Title Case for every heading, table header and field label of the Markdown report' {
+        $arrLine = @((ConvertTo-UpdatePlanMarkdown -Plan $script:objPlan) -split "`r?`n")
+        $arrHeading = @(foreach ($strLine in $arrLine) {
+                if ($strLine -match '^#+ ([^:]+)') { $Matches[1] }
+                elseif ($strLine -match '^\| (Seq|Reason) ') { $strLine.Trim('|').Split('|') | ForEach-Object { $_.Trim() } }
+            })
+        $arrHeading.Count | Should -BeGreaterThan 6
+        @($arrHeading | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+    }
+
+    It 'has Title Case for every heading, table header and meta label of the HTML report' {
+        $strHtml = ConvertTo-UpdatePlanHtml -Plan $script:objPlan
+        $arrText = @([regex]::Matches($strHtml, '<(?:h1|h2|th)>([^<]+)</(?:h1|h2|th)>') | ForEach-Object { $_.Groups[1].Value } | ForEach-Object { ($_ -replace ':.*$', '') })
+        $arrText.Count | Should -BeGreaterThan 8
+        @($arrText | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+        $strHtml | Should -MatchExactly 'Maintenance Windows: '
+        $strHtml | Should -Not -MatchExactly 'Maintenance windows'
+    }
+
+    It 'has Title Case for every file type entry of the save dialogs' {
+        $arrFilter = @([regex]::Matches($script:strShellText, "-Filter '([^']+)'") | ForEach-Object { $_.Groups[1].Value })
+        $arrFilter.Count | Should -Be 3
+        $arrEntry = @(foreach ($strFilter in $arrFilter) { ($strFilter -split '\|')[0] -replace '\s*\(.*$', '' })
+        $arrEntry | Should -Contain 'JSON Files'
+        @($arrEntry | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+        # The pattern after the bar is a stored value (the file extension). It stays as it is.
+        $arrFilter | Should -Contain 'JSON Files (*.json)|*.json'
+    }
+}
+
+Describe 'Saved data still loads after the Title Case change (D-103)' {
+    It 'reads an old preference file with the stored severity and the wave list unchanged' {
+        $strPath = Join-Path -Path $TestDrive -ChildPath 'UpdatePlanner.prefs.json'
+        [System.IO.File]::WriteAllText($strPath, '{"DarkMode":false,"SiteCode":"ABC","SMSProvider":"sms01.example.com","WaveSpacingDays":"14","DeadlineDays":"5","Severity":"Important","MaxUpdates":"500","IncludeWsus":true,"Waves":[{"CollectionId":"ABC00001","Name":"Pilot"}]}')
+        $hashPref = Read-UpPreference -Path $strPath -Site ([pscustomobject]@{ Active = $false })
+        $hashPref.Severity | Should -Be 'Important'
+        $hashPref.SiteCode | Should -Be 'ABC'
+        $hashPref.SMSProvider | Should -Be 'sms01.example.com'
+        $hashPref.WaveSpacingDays | Should -Be '14'
+        $hashPref.IncludeWsus | Should -BeTrue
+        @($hashPref.Waves).Count | Should -Be 1
+        @($hashPref.Waves)[0].CollectionId | Should -Be 'ABC00001'
+    }
+
+    It 'keeps the stored skip reasons and the status values of an existing plan file' {
+        $strFixture = Join-Path -Path (Join-Path -Path $script:strRepositoryRoot -ChildPath 'Tests') -ChildPath 'Fixtures\shared-ring-plan.json'
+        $objPlan = ConvertFrom-UpdatePlanJson -Json ([System.IO.File]::ReadAllText($strFixture))
+        $objPlan.Summary.TotalUpdates | Should -Be 519
+        @($objPlan.Skipped).Count | Should -Be 1
+        [string]@($objPlan.Skipped)[0].Reason | Should -Match '^[A-Z][A-Za-z]+$'
+        $arrRow = @(ConvertTo-UpdatePlanResultRow -Result @([pscustomobject]@{ Status = 'Skipped'; Wave = 'W'; CollectionId = 'C'; UpdateCount = 1; AssignmentId = $null; Message = 'm' }) -DryRun)
+        $arrRow[0].Status | Should -Be 'Dry run'
+    }
+}
