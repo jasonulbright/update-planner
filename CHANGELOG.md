@@ -4,6 +4,15 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Refuse to apply a plan when a wave deadline is less than 60 minutes away.
+- Name the wave and its deadline in the refusal message.
+- Compute the wave dates again from the plan inputs when you confirm and apply.
+- Apply the same date check to plans that you open from a saved file.
+- Show the available time and the deadline of each wave in the confirm dialog.
+- Add the DeadlineMarginMinutes setting to change the 60 minute margin.
+
 ## [2026.12.19.0025] - 2026-12-19
 
 ## Report labels and file types use Title Case

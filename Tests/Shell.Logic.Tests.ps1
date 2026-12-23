@@ -353,7 +353,7 @@ Describe 'Deploy that does not start leaves the window free (Q-143)' {
 
         $script:Reported = New-Object System.Collections.Generic.List[string]
         function Test-UpdatePlanApplyAllowed { param($Plan) $null = $Plan; [pscustomobject]@{ IsAllowed = $true; Reasons = @() } }
-        function Get-UpdatePlanDeploymentPreview { param($Plan) $null = $Plan; [pscustomobject]@{ Collection = 'Pilot'; UpdateCount = 1; Start = 'a'; Deadline = 'b' } }
+        function Get-UpdatePlanDeploymentPreview { param($Plan) $null = $Plan; [pscustomobject]@{ Collection = 'Pilot'; UpdateCount = 1; Start = 'a'; Deadline = 'b'; AvailableTime = 'a'; DeadlineTime = 'b' } }
         function Show-ConfirmDialog { param($Title, $Message, $Owner) $null = $Title, $Message, $Owner; $true }
         function Start-BackgroundWork { param($Title, $Step, $Arguments, $Work, $OnDone) $null = $Title, $Step, $Arguments, $Work, $OnDone; $script:IsBusy = $true; throw 'the runspace did not open' }
         function Stop-BackgroundWork { }

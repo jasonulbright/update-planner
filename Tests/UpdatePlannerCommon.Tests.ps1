@@ -687,6 +687,12 @@ Describe 'Invoke-UpdatePlan' {
         Mock -ModuleName UpdatePlannerCommon Disconnect-UpSite { }
         Mock -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateGroup { [pscustomobject]@{ CI_ID = 777 } }
         Mock -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment { [pscustomobject]@{ AssignmentID = 4242 } }
+        # The plan starts on 2026-12-01. The clock stands on 2026-11-30, so that the deadline guard passes (Q-276).
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+    }
+
+    AfterAll {
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { Get-Date } }
     }
 
     It 'changes nothing without -Apply' {
@@ -736,6 +742,51 @@ Describe 'Invoke-UpdatePlan' {
         $objBuiltIn.Waves[0].CollectionId = 'SMS00001'
         { Invoke-UpdatePlan -Plan $objBuiltIn -Apply -Confirm:$false } | Should -Throw '*built in*'
         Should -Invoke -ModuleName UpdatePlannerCommon Connect-UpSite -Times 0 -Scope It
+    }
+
+    It 'refuses a past deadline, names the wave and its deadline, and opens no site (Q-276)' {
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-05 09:00' } }
+        try {
+            { Invoke-UpdatePlan -Plan $script:objPlan -Apply -Confirm:$false } | Should -Throw '*Wave 1 Pilot: the deadline 2026-12-04 00:00*'
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        Should -Invoke -ModuleName UpdatePlannerCommon Connect-UpSite -Times 0 -Scope It
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateGroup -Times 0 -Scope It
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment -Times 0 -Scope It
+    }
+
+    It 'refuses a plan built yesterday when the clock has moved past its deadlines (Q-276)' {
+        # Built on 2026-12-01 with a start of 2026-12-02 and 0 days to the deadline. The deadline is 2026-12-02 00:00.
+        $objYesterday = New-UpdatePlan -State (New-TestState) -StartDate ([datetime]'2026-12-02') -DeadlineDays 0
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-01 12:00' } }
+        try {
+            (Test-UpdatePlanApplyAllowed -Plan $objYesterday).IsAllowed | Should -BeTrue
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-02 12:00' } }
+            { Invoke-UpdatePlan -Plan $objYesterday -Apply -Confirm:$false } | Should -Throw '*Wave 1 Pilot: the deadline 2026-12-02 00:00*'
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment -Times 0 -Scope It
+    }
+
+    It 'refuses a plan whose wave dates differ from the plan inputs (Q-276)' {
+        $objEdited = New-UpdatePlan -State (New-TestState) -StartDate ([datetime]'2026-12-01')
+        $objEdited.Waves[0].DeadlineDate = '2030-01-01'
+        { Invoke-UpdatePlan -Plan $objEdited -Apply -Confirm:$false } | Should -Throw '*do not match the plan inputs*'
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment -Times 0 -Scope It
+    }
+
+    It 'still creates nothing with -WhatIf when the deadline is in the past (Q-276)' {
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2027-01-01 09:00' } }
+        try {
+            $arrResult = @(Invoke-UpdatePlan -Plan $script:objPlan -Apply -WhatIf)
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        $arrResult.Count | Should -Be 2
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateDeployment -Times 0 -Scope It
+        Should -Invoke -ModuleName UpdatePlannerCommon New-CMSoftwareUpdateGroup -Times 0 -Scope It
     }
 
     It 'names the group that stays behind when the deployment fails' {

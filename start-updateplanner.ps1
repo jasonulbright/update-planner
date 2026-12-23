@@ -711,14 +711,20 @@ $btnDryRun.Add_Click({
 
 $btnApply.Add_Click({
     if (-not $script:Plan -or -not $toggleActions.IsOn) { return }
-    $check = Test-UpdatePlanApplyAllowed -Plan $script:Plan
+    # The least time from now to a deadline. A missing or bad setting keeps the default of the module (Q-276).
+    $guardArgs = @{}
+    $marginMinutes = 0
+    if ([int]::TryParse([string]$global:Prefs['DeadlineMarginMinutes'], [ref]$marginMinutes) -and $marginMinutes -ge 0 -and $marginMinutes -le 10080) {
+        $guardArgs['MarginMinutes'] = $marginMinutes
+    }
+    $check = Test-UpdatePlanApplyAllowed -Plan $script:Plan @guardArgs
     if (-not $check.IsAllowed) {
         Add-LogLine ('Deploy blocked: {0}' -f ($check.Reasons -join ' '))
         [void](Show-ThemedMessage -Owner $window -Title 'Deploy Blocked' -Message ($check.Reasons -join [Environment]::NewLine) -Icon Warn)
         return
     }
     $preview = @(Get-UpdatePlanDeploymentPreview -Plan $script:Plan)
-    $lines = @($preview | ForEach-Object { '{0}: {1} updates, {2} to {3}' -f $_.Collection, $_.UpdateCount, $_.Start, $_.Deadline })
+    $lines = @($preview | ForEach-Object { '{0}: {1} updates. Available {2}. Required deadline {3}.' -f $_.Collection, $_.UpdateCount, $_.AvailableTime, $_.DeadlineTime })
     $message = ('Create {0} software update groups and {0} deployments on site {1} (provider {2})?' -f $preview.Count, $script:Plan.SiteCode, $global:Prefs.SMSProvider) +
         [Environment]::NewLine + [Environment]::NewLine + ($lines -join [Environment]::NewLine) +
         [Environment]::NewLine + [Environment]::NewLine +
@@ -727,12 +733,20 @@ $btnApply.Add_Click({
         Add-LogLine 'Deploy cancelled.'
         return
     }
+    # The dialog can stay open for a long time. The dates are checked again against the clock of this moment.
+    $check = Test-UpdatePlanApplyAllowed -Plan $script:Plan @guardArgs
+    if (-not $check.IsAllowed) {
+        Add-LogLine ('Deploy blocked after the confirmation: {0}' -f ($check.Reasons -join ' '))
+        [void](Show-ThemedMessage -Owner $window -Title 'Deploy Blocked' -Message ($check.Reasons -join [Environment]::NewLine) -Icon Warn)
+        return
+    }
     Add-LogLine ('Deploy plan {0}: {1} deployments.' -f $script:Plan.PlanId, $preview.Count)
     $script:ApplyRunning = $true
     try {
-        Start-BackgroundWork -Title 'Creating Deployments' -Step 'Creating the deployments...' -Arguments @{ Plan = $script:Plan; Provider = [string]$global:Prefs.SMSProvider } -Work {
+        Start-BackgroundWork -Title 'Creating Deployments' -Step 'Creating the deployments...' -Arguments @{ Plan = $script:Plan; Provider = [string]$global:Prefs.SMSProvider; Guard = $guardArgs } -Work {
             param($A, $S)
-            @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false -CancelState $S)
+            $guard = $A.Guard
+            @(Invoke-UpdatePlan -Plan $A.Plan -ComputerName $A.Provider -Apply -Confirm:$false -CancelState $S @guard)
         } -OnDone {
             param($r)
             $script:ApplyRunning = $false
