@@ -7,7 +7,159 @@ if (-not (Get-Module -Name SuiteCommon)) {
 
 Set-StrictMode -Version Latest
 
+# The deadline of a Required deployment must be at least this many minutes after now (Q-276).
+$script:UpDeadlineMarginMinutes = 60
+# The clock of the apply guard. A test replaces this script block to set the time.
+$script:UpClock = { Get-Date }
+
 #region Private helpers
+
+function Get-UpNow {
+    # .SYNOPSIS
+    # Returns the current local time from the clock of the apply guard.
+    #
+    # .EXAMPLE
+    # $datetimeNow = Get-UpNow
+    #
+    # # $datetimeNow is the time of the clock script block.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [datetime] The current local time.
+    #
+    # .NOTES
+    # This function does not support positional parameters.
+    #
+    # Version: 1.0.20261223.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([datetime])]
+    param ()
+
+    process {
+        [datetime](& $script:UpClock)
+    }
+}
+
+function Get-UpPlanSchedule {
+    # .SYNOPSIS
+    # Computes the available time and the deadline of each wave from the plan inputs and checks them against now.
+    #
+    # .DESCRIPTION
+    # The function does not trust the date text of a wave. It computes the dates again from the plan inputs
+    # (start date, days between waves, days to the deadline) and the wave order, the same way as New-UpdatePlan.
+    # It refuses a wave that holds updates when the dates differ from the plan inputs, when a date is not a date,
+    # when the available time is after the deadline, or when the deadline is earlier than now plus the margin.
+    # A plan without Parameters (a hand-made plan) uses the date text of the waves. A wave without updates is not checked.
+    #
+    # .PARAMETER Plan
+    # The plan that New-UpdatePlan or ConvertFrom-UpdatePlanJson returns.
+    #
+    # .PARAMETER MarginMinutes
+    # The least number of minutes from now to a deadline.
+    #
+    # .EXAMPLE
+    # $objCheck = Get-UpPlanSchedule -Plan $objPlan -MarginMinutes 60
+    #
+    # # $objCheck.Reasons holds one text for each refused wave.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] Properties Now, Waves (one item for each wave: Name, HasUpdates, IsValid, Available, Deadline) and Reasons.
+    #
+    # .NOTES
+    # This function does not support positional parameters.
+    #
+    # Version: 1.0.20261223.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Plan,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 10080)]
+        [int]$MarginMinutes = $script:UpDeadlineMarginMinutes
+    )
+
+    process {
+        $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
+        $datetimeNow = Get-UpNow
+        $datetimeLimit = $datetimeNow.AddMinutes($MarginMinutes)
+        $listReason = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $listWave = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
+
+        $datetimeBase = $null
+        $intSpacing = 0
+        $intDeadlineDays = 0
+        $boolInputs = $false
+        if ($null -ne $Plan.PSObject.Properties['Parameters'] -and $null -ne $Plan.Parameters) {
+            $objParameter = $Plan.Parameters
+            if ($null -ne $objParameter.PSObject.Properties['StartDate'] -and $null -ne $objParameter.PSObject.Properties['WaveSpacingDays'] -and $null -ne $objParameter.PSObject.Properties['DeadlineDays']) {
+                $datetimeParsed = [datetime]::MinValue
+                if ([datetime]::TryParseExact([string]$objParameter.StartDate, 'yyyy-MM-dd', $objCulture, [System.Globalization.DateTimeStyles]::None, [ref]$datetimeParsed) -and
+                    [int]::TryParse([string]$objParameter.WaveSpacingDays, [ref]$intSpacing) -and [int]::TryParse([string]$objParameter.DeadlineDays, [ref]$intDeadlineDays)) {
+                    $datetimeBase = $datetimeParsed
+                    $boolInputs = $true
+                }
+            }
+        }
+
+        foreach ($objWave in @($Plan.Waves)) {
+            $strName = [string]$objWave.Name
+            $boolHasUpdates = (@($objWave.Updates).Count -gt 0)
+            $datetimeAvailable = [datetime]::MinValue
+            $datetimeDeadline = [datetime]::MinValue
+            $boolValid = $true
+            $strTextStart = ''
+            $strTextDeadline = ''
+            if ($null -ne $objWave.PSObject.Properties['StartDate']) { $strTextStart = [string]$objWave.StartDate }
+            if ($null -ne $objWave.PSObject.Properties['DeadlineDate']) { $strTextDeadline = [string]$objWave.DeadlineDate }
+            if ($boolInputs -and $null -ne $objWave.PSObject.Properties['Order']) {
+                $datetimeAvailable = $datetimeBase.AddDays(([int]$objWave.Order - 1) * $intSpacing)
+                $datetimeDeadline = $datetimeAvailable.AddDays($intDeadlineDays)
+                if ($boolHasUpdates -and ($strTextStart -ne $datetimeAvailable.ToString('yyyy-MM-dd') -or $strTextDeadline -ne $datetimeDeadline.ToString('yyyy-MM-dd'))) {
+                    $boolValid = $false
+                    $listReason.Add(('{0}: the dates of the wave ({1} to {2}) do not match the plan inputs ({3} to {4}). Build the plan again.' -f $strName, $strTextStart, $strTextDeadline, $datetimeAvailable.ToString('yyyy-MM-dd'), $datetimeDeadline.ToString('yyyy-MM-dd')))
+                }
+            } else {
+                $boolOk = [datetime]::TryParseExact($strTextStart, 'yyyy-MM-dd', $objCulture, [System.Globalization.DateTimeStyles]::None, [ref]$datetimeAvailable)
+                $boolOk = $boolOk -and [datetime]::TryParseExact($strTextDeadline, 'yyyy-MM-dd', $objCulture, [System.Globalization.DateTimeStyles]::None, [ref]$datetimeDeadline)
+                if (-not $boolOk) {
+                    $boolValid = $false
+                    if ($boolHasUpdates) {
+                        $listReason.Add(('{0}: the start date or the deadline date is not a date. Build the plan again.' -f $strName))
+                    }
+                }
+            }
+            if ($boolValid -and $boolHasUpdates) {
+                if ($datetimeAvailable -gt $datetimeDeadline) {
+                    $boolValid = $false
+                    $listReason.Add(('{0}: the available time {1} is after the deadline {2}.' -f $strName, $datetimeAvailable.ToString('yyyy-MM-dd HH:mm'), $datetimeDeadline.ToString('yyyy-MM-dd HH:mm')))
+                }
+                if ($datetimeDeadline -lt $datetimeLimit) {
+                    $boolValid = $false
+                    $listReason.Add(('{0}: the deadline {1} is earlier than now ({2}) plus {3} minutes. Set a later start date or more days to the deadline.' -f $strName, $datetimeDeadline.ToString('yyyy-MM-dd HH:mm'), $datetimeNow.ToString('yyyy-MM-dd HH:mm'), $MarginMinutes))
+                }
+            }
+            $listWave.Add([pscustomobject]@{
+                    Name = $strName
+                    HasUpdates = $boolHasUpdates
+                    IsValid = $boolValid
+                    Available = $datetimeAvailable
+                    Deadline = $datetimeDeadline
+                })
+        }
+        [pscustomobject]@{
+            Now = $datetimeNow
+            Waves = $listWave.ToArray()
+            Reasons = $listReason.ToArray()
+        }
+    }
+}
 
 function Test-UpConsoleModule {
     # .SYNOPSIS
@@ -1243,7 +1395,9 @@ function Invoke-UpdatePlan {
     # not distribute content (DeployWithNoPackage). The function supports -WhatIf and
     # asks for confirmation before each wave (ConfirmImpact is High). It never deletes
     # or edits an existing group or deployment. To undo a run, delete the deployments
-    # and the groups that carry the plan ID.
+    # and the groups that carry the plan ID. Before it opens the site, it computes the dates of each
+    # wave again from the plan inputs and the current clock. It throws, and creates nothing, when a
+    # deadline is earlier than now plus the margin (Q-276).
     #
     # .PARAMETER Plan
     # The plan that New-UpdatePlan returns, or the object that ConvertFrom-UpdatePlanJson returns.
@@ -1256,6 +1410,9 @@ function Invoke-UpdatePlan {
     #
     # .PARAMETER Apply
     # Required to change anything on the site.
+    #
+    # .PARAMETER MarginMinutes
+    # The least number of minutes from now to the deadline of a wave. The default is 60.
     #
     # .PARAMETER CancelState
     # A hashtable with a Cancel key. When the key is true, no further wave starts, and each wave that did not start
@@ -1281,7 +1438,7 @@ function Invoke-UpdatePlan {
     # .NOTES
     # This function does not support positional parameters.
     #
-    # Version: 2.0.20261106.0
+    # Version: 2.1.20261223.0
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     [OutputType([pscustomobject])]
     param (
@@ -1297,6 +1454,10 @@ function Invoke-UpdatePlan {
 
         [Parameter(Mandatory = $false)]
         [switch]$Apply,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 10080)]
+        [int]$MarginMinutes = $script:UpDeadlineMarginMinutes,
 
         # The state of the background work. When its Cancel key is true, no further wave is started.
         [Parameter(Mandatory = $false)]
@@ -1318,6 +1479,12 @@ function Invoke-UpdatePlan {
                 }
             }
         }
+        # The dates come from the plan inputs and the clock of this moment, not from the plan as it was built (Q-276).
+        $objSchedule = Get-UpPlanSchedule -Plan $Plan -MarginMinutes $MarginMinutes
+        if (-not $WhatIfPreference -and @($objSchedule.Reasons).Count -gt 0) {
+            throw ('The deployments were not created. {0}' -f (@($objSchedule.Reasons) -join ' '))
+        }
+        $intWaveIndex = -1
         $objConnection = $null
         try {
             if ($WhatIfPreference) {
@@ -1330,6 +1497,7 @@ function Invoke-UpdatePlan {
                 $objConnection = Connect-UpSite @hashtableConnect
             }
             foreach ($objWave in $Plan.Waves) {
+                $intWaveIndex++
                 $arrUpdate = @($objWave.Updates)
                 if ($arrUpdate.Count -eq 0) {
                     continue
@@ -1362,8 +1530,8 @@ function Invoke-UpdatePlan {
                     continue
                 }
                 try {
-                    $datetimeStart = [datetime]::ParseExact([string]$objWave.StartDate, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
-                    $datetimeDeadline = [datetime]::ParseExact([string]$objWave.DeadlineDate, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+                    $datetimeStart = $objSchedule.Waves[$intWaveIndex].Available
+                    $datetimeDeadline = $objSchedule.Waves[$intWaveIndex].Deadline
                     [string[]]$arrCIId = @($arrUpdate | ForEach-Object { [string][int]$_.CIId })
                     $objGroup = $null
                     $objGroup = New-CMSoftwareUpdateGroup -Name $strName -Description ('Created by Update Planner plan {0}' -f $Plan.PlanId) -SoftwareUpdateId $arrCIId -ErrorAction Stop
@@ -2194,12 +2362,13 @@ function Get-UpdatePlanDeploymentPreview {
     # None. You can't pipe objects to this function.
     #
     # .OUTPUTS
-    # [pscustomobject] Properties Name, CollectionId, Collection, UpdateCount, Start, Deadline.
+    # [pscustomobject] Properties Name, CollectionId, Collection, UpdateCount, Start, Deadline,
+    # AvailableTime and DeadlineTime (date and time as Invoke-UpdatePlan -Apply sets them).
     #
     # .NOTES
     # This function does not support positional parameters.
     #
-    # Version: 1.0.20261106.0
+    # Version: 1.1.20261223.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -2208,9 +2377,18 @@ function Get-UpdatePlanDeploymentPreview {
     )
 
     process {
+        $arrSchedule = @((Get-UpPlanSchedule -Plan $Plan).Waves)
+        $intWaveIndex = -1
         foreach ($objWave in @($Plan.Waves)) {
+            $intWaveIndex++
             if (@($objWave.Updates).Count -eq 0) {
                 continue
+            }
+            $strAvailableTime = [string]$objWave.StartDate
+            $strDeadlineTime = [string]$objWave.DeadlineDate
+            if ($arrSchedule[$intWaveIndex].IsValid) {
+                $strAvailableTime = $arrSchedule[$intWaveIndex].Available.ToString('yyyy-MM-dd HH:mm')
+                $strDeadlineTime = $arrSchedule[$intWaveIndex].Deadline.ToString('yyyy-MM-dd HH:mm')
             }
             [pscustomobject]@{
                 Name = 'UpdatePlanner {0} {1}' -f $Plan.PlanId, $objWave.Name
@@ -2219,6 +2397,8 @@ function Get-UpdatePlanDeploymentPreview {
                 UpdateCount = @($objWave.Updates).Count
                 Start = [string]$objWave.StartDate
                 Deadline = [string]$objWave.DeadlineDate
+                AvailableTime = $strAvailableTime
+                DeadlineTime = $strDeadlineTime
             }
         }
     }
@@ -2289,11 +2469,17 @@ function Test-UpdatePlanApplyAllowed {
     #
     # .DESCRIPTION
     # A plan is blocked when it holds no update to deploy, or when a wave targets a
-    # built-in collection (an ID that starts with SMS, for example All Systems). The
-    # function reads only the plan.
+    # built-in collection (an ID that starts with SMS, for example All Systems). A plan
+    # is also blocked when the deadline of a wave is earlier than now plus the margin,
+    # when the available time is after the deadline, or when the dates of a wave do not
+    # match the plan inputs. The function computes the dates again from the plan inputs
+    # at each call. It reads only the plan.
     #
     # .PARAMETER Plan
     # The plan that New-UpdatePlan returns.
+    #
+    # .PARAMETER MarginMinutes
+    # The least number of minutes from now to the deadline of a wave. The default is 60.
     #
     # .EXAMPLE
     # $objCheck = Test-UpdatePlanApplyAllowed -Plan $objPlan
@@ -2309,12 +2495,16 @@ function Test-UpdatePlanApplyAllowed {
     # .NOTES
     # This function does not support positional parameters.
     #
-    # Version: 1.0.20261106.0
+    # Version: 1.1.20261223.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true)]
-        [pscustomobject]$Plan
+        [pscustomobject]$Plan,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 10080)]
+        [int]$MarginMinutes = $script:UpDeadlineMarginMinutes
     )
 
     process {
@@ -2330,6 +2520,9 @@ function Test-UpdatePlanApplyAllowed {
         }
         if ($intDeployable -eq 0) {
             $listReason.Add('The plan holds no update to deploy.')
+        }
+        foreach ($strScheduleReason in @((Get-UpPlanSchedule -Plan $Plan -MarginMinutes $MarginMinutes).Reasons)) {
+            $listReason.Add($strScheduleReason)
         }
         [pscustomobject]@{
             IsAllowed = ($listReason.Count -eq 0)
@@ -2460,7 +2653,7 @@ function Get-UpPreferenceDefault {
     process {
         return @{
             DarkMode = $true; SiteCode = ''; SMSProvider = ''
-            WaveSpacingDays = '7'; DeadlineDays = '3'; Severity = 'All'; MaxUpdates = '1000'
+            WaveSpacingDays = '7'; DeadlineDays = '3'; Severity = 'All'; MaxUpdates = '1000'; DeadlineMarginMinutes = '60'
             IncludeWsus = $false; Waves = @()
         }
     }

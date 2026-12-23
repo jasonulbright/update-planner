@@ -120,6 +120,12 @@ Describe 'Plan rows' {
         $objEmpty = [pscustomobject]@{ PlanId = 'abcd1234'; Waves = @([pscustomobject]@{ Name = 'Wave 1 X'; CollectionId = 'ABC00001'; CollectionName = 'X'; StartDate = '2026-12-01'; DeadlineDate = '2026-12-04'; Updates = @() }) }
         @(Get-UpdatePlanDeploymentPreview -Plan $objEmpty).Count | Should -Be 0
     }
+
+    It 'gives the available time and the deadline with the time of day for the confirm dialog (Q-276)' {
+        $arrPreview = @(Get-UpdatePlanDeploymentPreview -Plan $script:objPlan)
+        $arrPreview[0].AvailableTime | Should -Be '2026-12-01 00:00'
+        $arrPreview[1].DeadlineTime | Should -Be '2026-12-11 00:00'
+    }
 }
 
 Describe 'Plan reports' {
@@ -207,6 +213,8 @@ Describe 'ConvertTo-UpdatePlanResultRow' {
     }
 }
 Describe 'Invoke-UpdatePlan built-in collection block' {
+    BeforeAll { InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } } }
+    AfterAll { InModuleScope UpdatePlannerCommon { $script:UpClock = { Get-Date } } }
     It 'refuses a real apply to a built-in collection and creates nothing' {
         Mock -ModuleName UpdatePlannerCommon Connect-UpSite { [pscustomobject]@{ SiteCode = 'ABC'; ComputerName = 'sms01'; PreviousLocation = 'C:\'; CreatedDrive = $true } }
         Mock -ModuleName UpdatePlannerCommon Disconnect-UpSite { }
@@ -227,6 +235,9 @@ Describe 'Invoke-UpdatePlan built-in collection block' {
     }
 }
 Describe 'Test-UpdatePlanApplyAllowed' {
+    BeforeAll { InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } } }
+    AfterAll { InModuleScope UpdatePlannerCommon { $script:UpClock = { Get-Date } } }
+
     It 'allows a plan with updates for non built-in collections' {
         $objCheck = Test-UpdatePlanApplyAllowed -Plan (New-WindowTestPlan)
         $objCheck.IsAllowed | Should -BeTrue
@@ -239,6 +250,70 @@ Describe 'Test-UpdatePlanApplyAllowed' {
         $objCheck = Test-UpdatePlanApplyAllowed -Plan $objPlan
         $objCheck.IsAllowed | Should -BeFalse
         $objCheck.Reasons[0] | Should -BeLike '*built in*'
+    }
+
+    It 'blocks a past deadline and names the wave and its deadline (Q-276)' {
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-10 09:00' } }
+        try {
+            $objCheck = Test-UpdatePlanApplyAllowed -Plan (New-WindowTestPlan)
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        $objCheck.IsAllowed | Should -BeFalse
+        $objCheck.Reasons.Count | Should -Be 1
+        $objCheck.Reasons[0] | Should -BeLike 'Wave 1 Pilot: the deadline 2026-12-04 00:00 is earlier than now*'
+    }
+
+    It 'blocks a deadline that is inside the margin (Q-276)' {
+        # The deadline of wave 1 is 2026-12-04 00:00. The clock is 30 minutes before it. The margin is 60 minutes.
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-03 23:30' } }
+        try {
+            $objCheck = Test-UpdatePlanApplyAllowed -Plan (New-WindowTestPlan)
+            $objAllowedWithSmallMargin = Test-UpdatePlanApplyAllowed -Plan (New-WindowTestPlan) -MarginMinutes 10
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        $objCheck.IsAllowed | Should -BeFalse
+        $objCheck.Reasons[0] | Should -BeLike 'Wave 1 Pilot: the deadline 2026-12-04 00:00*plus 60 minutes*'
+        $objAllowedWithSmallMargin.IsAllowed | Should -BeTrue
+    }
+
+    It 'allows a deadline that is beyond the margin (Q-276)' {
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-03 22:59' } }
+        try {
+            $objCheck = Test-UpdatePlanApplyAllowed -Plan (New-WindowTestPlan)
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        $objCheck.IsAllowed | Should -BeTrue
+    }
+
+    It 'blocks an available time that is after the deadline (Q-276)' {
+        $objPlan = [pscustomobject]@{ Waves = @([pscustomobject]@{ Name = 'Wave 1 X'; CollectionId = 'ABC00001'; StartDate = '2026-12-09'; DeadlineDate = '2026-12-04'; Updates = @([pscustomobject]@{ CIId = 1 }) }) }
+        $objCheck = Test-UpdatePlanApplyAllowed -Plan $objPlan
+        $objCheck.IsAllowed | Should -BeFalse
+        $objCheck.Reasons[0] | Should -BeLike 'Wave 1 X: the available time 2026-12-09 00:00 is after the deadline 2026-12-04 00:00.'
+    }
+
+    It 'blocks a plan whose wave dates differ from the plan inputs, as in an edited saved file (Q-276)' {
+        $objPlan = New-WindowTestPlan
+        $objPlan.Waves[1].DeadlineDate = '2030-01-01'
+        $objCheck = Test-UpdatePlanApplyAllowed -Plan $objPlan
+        $objCheck.IsAllowed | Should -BeFalse
+        $objCheck.Reasons[0] | Should -BeLike 'Wave 2 Broad: the dates of the wave*do not match the plan inputs*'
+    }
+
+    It 'applies the same guard to a plan that was read from a saved file (Q-276)' {
+        $objLoaded = ConvertFrom-UpdatePlanJson -Json (ConvertTo-UpdatePlanJson -Plan (New-WindowTestPlan))
+        (Test-UpdatePlanApplyAllowed -Plan $objLoaded).IsAllowed | Should -BeTrue
+        InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-12-20 09:00' } }
+        try {
+            $objCheck = Test-UpdatePlanApplyAllowed -Plan $objLoaded
+        } finally {
+            InModuleScope UpdatePlannerCommon { $script:UpClock = { [datetime]'2026-11-30 12:00' } }
+        }
+        $objCheck.IsAllowed | Should -BeFalse
+        $objCheck.Reasons.Count | Should -Be 2
     }
 
     It 'blocks a plan that holds no update' {
