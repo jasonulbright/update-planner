@@ -316,6 +316,32 @@ Describe 'Test-UpdatePlanApplyAllowed' {
         $objCheck.Reasons.Count | Should -Be 2
     }
 
+    It 'allows a plan that went through ConvertTo-Json and ConvertFrom-Json, with the clock before its start (Q-276)' {
+        $objRound = (New-WindowTestPlan) | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+        (Test-UpdatePlanApplyAllowed -Plan $objRound).IsAllowed | Should -BeTrue
+    }
+
+    It 'reads dates that are [datetime] values and gives the same result as date text (Q-276)' {
+        $objPlan = New-WindowTestPlan
+        $objPlan.Parameters.StartDate = [datetime]'2026-12-01'
+        foreach ($objWave in $objPlan.Waves) {
+            $objWave.StartDate = [datetime]$objWave.StartDate
+            $objWave.DeadlineDate = [datetime]$objWave.DeadlineDate
+        }
+        (Test-UpdatePlanApplyAllowed -Plan $objPlan).IsAllowed | Should -BeTrue
+        $arrPreview = @(Get-UpdatePlanDeploymentPreview -Plan $objPlan)
+        $arrPreview[0].Start | Should -Be '2026-12-01'
+        $arrPreview[1].DeadlineTime | Should -Be '2026-12-11 00:00'
+    }
+
+    It 'checks against the -Now value of Get-UpPlanSchedule when it is given (Q-276)' {
+        $objResult = InModuleScope UpdatePlannerCommon -Parameters @{ Plan = (New-WindowTestPlan) } {
+            param ($Plan)
+            Get-UpPlanSchedule -Plan $Plan -Now ([datetime]'2026-12-20 09:00')
+        }
+        @($objResult.Reasons).Count | Should -Be 2
+    }
+
     It 'blocks a plan that holds no update' {
         $objPlan = [pscustomobject]@{ Waves = @([pscustomobject]@{ Name = 'Wave 1 X'; CollectionId = 'ABC00001'; Updates = @() }) }
         $objCheck = Test-UpdatePlanApplyAllowed -Plan $objPlan

@@ -42,6 +42,51 @@ function Get-UpNow {
     }
 }
 
+function ConvertTo-UpDateText {
+    # .SYNOPSIS
+    # Turns a plan date into the text yyyy-MM-dd.
+    #
+    # .DESCRIPTION
+    # ConvertFrom-Json in PowerShell 7 can return a [datetime] for a date text. The function formats a
+    # [datetime] with the invariant culture and returns any other value as text.
+    #
+    # .PARAMETER Value
+    # A date text or a [datetime].
+    #
+    # .EXAMPLE
+    # $strText = ConvertTo-UpDateText -Value ([datetime]'2026-12-01')
+    #
+    # # $strText = '2026-12-01'
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string] The date text.
+    #
+    # .NOTES
+    # This function does not support positional parameters.
+    #
+    # Version: 1.0.20261223.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        $Value
+    )
+
+    process {
+        if ($Value -is [datetime]) {
+            return $Value.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+        }
+        if ($Value -is [datetimeoffset]) {
+            return $Value.DateTime.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+        }
+        [string]$Value
+    }
+}
+
 function Get-UpPlanSchedule {
     # .SYNOPSIS
     # Computes the available time and the deadline of each wave from the plan inputs and checks them against now.
@@ -58,6 +103,9 @@ function Get-UpPlanSchedule {
     #
     # .PARAMETER MarginMinutes
     # The least number of minutes from now to a deadline.
+    #
+    # .PARAMETER Now
+    # The time to check against. The default is the time of the clock script block.
     #
     # .EXAMPLE
     # $objCheck = Get-UpPlanSchedule -Plan $objPlan -MarginMinutes 60
@@ -82,12 +130,19 @@ function Get-UpPlanSchedule {
 
         [Parameter(Mandatory = $false)]
         [ValidateRange(0, 10080)]
-        [int]$MarginMinutes = $script:UpDeadlineMarginMinutes
+        [int]$MarginMinutes = $script:UpDeadlineMarginMinutes,
+
+        [Parameter(Mandatory = $false)]
+        [datetime]$Now
     )
 
     process {
         $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
-        $datetimeNow = Get-UpNow
+        if ($PSBoundParameters.ContainsKey('Now')) {
+            $datetimeNow = $Now
+        } else {
+            $datetimeNow = Get-UpNow
+        }
         $datetimeLimit = $datetimeNow.AddMinutes($MarginMinutes)
         $listReason = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $listWave = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
@@ -100,7 +155,7 @@ function Get-UpPlanSchedule {
             $objParameter = $Plan.Parameters
             if ($null -ne $objParameter.PSObject.Properties['StartDate'] -and $null -ne $objParameter.PSObject.Properties['WaveSpacingDays'] -and $null -ne $objParameter.PSObject.Properties['DeadlineDays']) {
                 $datetimeParsed = [datetime]::MinValue
-                if ([datetime]::TryParseExact([string]$objParameter.StartDate, 'yyyy-MM-dd', $objCulture, [System.Globalization.DateTimeStyles]::None, [ref]$datetimeParsed) -and
+                if ([datetime]::TryParseExact((ConvertTo-UpDateText -Value $objParameter.StartDate), 'yyyy-MM-dd', $objCulture, [System.Globalization.DateTimeStyles]::None, [ref]$datetimeParsed) -and
                     [int]::TryParse([string]$objParameter.WaveSpacingDays, [ref]$intSpacing) -and [int]::TryParse([string]$objParameter.DeadlineDays, [ref]$intDeadlineDays)) {
                     $datetimeBase = $datetimeParsed
                     $boolInputs = $true
@@ -116,8 +171,8 @@ function Get-UpPlanSchedule {
             $boolValid = $true
             $strTextStart = ''
             $strTextDeadline = ''
-            if ($null -ne $objWave.PSObject.Properties['StartDate']) { $strTextStart = [string]$objWave.StartDate }
-            if ($null -ne $objWave.PSObject.Properties['DeadlineDate']) { $strTextDeadline = [string]$objWave.DeadlineDate }
+            if ($null -ne $objWave.PSObject.Properties['StartDate']) { $strTextStart = ConvertTo-UpDateText -Value $objWave.StartDate }
+            if ($null -ne $objWave.PSObject.Properties['DeadlineDate']) { $strTextDeadline = ConvertTo-UpDateText -Value $objWave.DeadlineDate }
             if ($boolInputs -and $null -ne $objWave.PSObject.Properties['Order']) {
                 $datetimeAvailable = $datetimeBase.AddDays(([int]$objWave.Order - 1) * $intSpacing)
                 $datetimeDeadline = $datetimeAvailable.AddDays($intDeadlineDays)
@@ -2226,8 +2281,8 @@ function ConvertFrom-UpdatePlanJson {
                     MemberCount = [int]$objRing.MemberCount
                     MaintenanceWindowCount = $arrWindow.Count
                     MaintenanceWindows = $arrWindow
-                    StartDate = [string]$objRing.StartDate
-                    DeadlineDate = [string]$objRing.DeadlineDate
+                    StartDate = ConvertTo-UpDateText -Value $objRing.StartDate
+                    DeadlineDate = ConvertTo-UpDateText -Value $objRing.DeadlineDate
                     Updates = @($objRing.Updates | Where-Object { $null -ne $_ } | ForEach-Object {
                             [pscustomobject]@{
                                 Sequence = [int]$_.Sequence
@@ -2382,8 +2437,8 @@ function Get-UpdatePlanDeploymentPreview {
             if (@($objWave.Updates).Count -eq 0) {
                 continue
             }
-            $strAvailableTime = [string]$objWave.StartDate
-            $strDeadlineTime = [string]$objWave.DeadlineDate
+            $strAvailableTime = ConvertTo-UpDateText -Value $objWave.StartDate
+            $strDeadlineTime = ConvertTo-UpDateText -Value $objWave.DeadlineDate
             if ($arrSchedule[$intWaveIndex].IsValid) {
                 $strAvailableTime = $arrSchedule[$intWaveIndex].Available.ToString('yyyy-MM-dd HH:mm')
                 $strDeadlineTime = $arrSchedule[$intWaveIndex].Deadline.ToString('yyyy-MM-dd HH:mm')
@@ -2393,8 +2448,8 @@ function Get-UpdatePlanDeploymentPreview {
                 CollectionId = [string]$objWave.CollectionId
                 Collection = [string]$objWave.CollectionName
                 UpdateCount = @($objWave.Updates).Count
-                Start = [string]$objWave.StartDate
-                Deadline = [string]$objWave.DeadlineDate
+                Start = ConvertTo-UpDateText -Value $objWave.StartDate
+                Deadline = ConvertTo-UpDateText -Value $objWave.DeadlineDate
                 AvailableTime = $strAvailableTime
                 DeadlineTime = $strDeadlineTime
             }
