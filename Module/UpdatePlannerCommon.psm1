@@ -68,7 +68,7 @@ function Get-UpPlanSchedule {
     # None. You can't pipe objects to this function.
     #
     # .OUTPUTS
-    # [pscustomobject] Properties Now, Waves (one item for each wave: Name, HasUpdates, IsValid, Available, Deadline) and Reasons.
+    # [pscustomobject] Properties Now, Waves (one item for each wave: Name, HasUpdates, IsValid, Available, Deadline) and Reasons. IsValid is false only when the dates are not readable or do not match the plan inputs.
     #
     # .NOTES
     # This function does not support positional parameters.
@@ -137,11 +137,9 @@ function Get-UpPlanSchedule {
             }
             if ($boolValid -and $boolHasUpdates) {
                 if ($datetimeAvailable -gt $datetimeDeadline) {
-                    $boolValid = $false
                     $listReason.Add(('{0}: the available time {1} is after the deadline {2}.' -f $strName, $datetimeAvailable.ToString('yyyy-MM-dd HH:mm'), $datetimeDeadline.ToString('yyyy-MM-dd HH:mm')))
                 }
                 if ($datetimeDeadline -lt $datetimeLimit) {
-                    $boolValid = $false
                     $listReason.Add(('{0}: the deadline {1} is earlier than now ({2}) plus {3} minutes. Set a later start date or more days to the deadline.' -f $strName, $datetimeDeadline.ToString('yyyy-MM-dd HH:mm'), $datetimeNow.ToString('yyyy-MM-dd HH:mm'), $MarginMinutes))
                 }
             }
