@@ -4,6 +4,10 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.24.0026] - 2026-12-24
+
+## 8 changes stop plans that miss a wave deadline
+
 ### Changed
 
 - Refuse to apply a plan when a wave deadline is less than 60 minutes away.
