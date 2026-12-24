@@ -13,6 +13,10 @@ All notable changes to Update Planner are documented in this file.
 - Show the available time and the deadline of each wave in the confirm dialog.
 - Add the DeadlineMarginMinutes setting to change the 60 minute margin.
 
+### Fixed
+
+- Restart the tool correctly when its folder name has a space.
+
 ## [2026.12.19.0025] - 2026-12-19
 
 ## Report labels and file types use Title Case
