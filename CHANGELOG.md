@@ -16,6 +16,7 @@ All notable changes to Update Planner are documented in this file.
 ### Fixed
 
 - Restart the tool correctly when its folder name has a space.
+- Update the shared library SuiteCommon to 2026.12.23.0150.
 
 ## [2026.12.19.0025] - 2026-12-19
 
