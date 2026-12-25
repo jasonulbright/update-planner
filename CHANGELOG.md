@@ -4,6 +4,15 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.25.0027] - 2026-12-25
+
+## 4 live-site test flows added
+
+### Added
+
+- Add live-site tests for the plan, dry run and deploy flows.
+- Mark the tests of the full test tier.
+
 ## [2026.12.24.0026] - 2026-12-24
 
 ## 8 changes stop plans that miss a wave deadline
