@@ -31,10 +31,11 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 | View data | `Show.View.Tests.ps1` | The rows that reach the controls, counted on real WPF controls that are not shown: a plan that the module builds from site data in `Show-Plan` (plan, skipped and preview grids, summary text, report, buttons), the results grid of `Show-DeployResult` and the wave list |
 | Capture tool | `GuideCapture.Tests.ps1` | The capture scripts parse, carry no secret and take the lab lock |
 | Capture processes | `ProcessJob.Tests.ps1` | A stop of the app ends its job. A process that records the app as its parent and is not in the job stays alive |
+| Live site flows | `LabSite.Flows.Tests.ps1` | Four flows against a live ConfigMgr site, with no mock: the command line plan (F01), the Build Plan handler and the plan grids (F02), the dry run (F07) and the deploy (F08). The tests read the plan, the update groups and the deployments back with the ConfigMgr cmdlets. They run only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` name a lab site and the console module is installed. F07 and F08 write to the site and run only when `UP_LAB_ALLOW_WRITE` is `1`. A skipped test shows the reason. The header of the file lists the preconditions of the site: the device collections `All Workstations`, `All Servers` and `Zone 01` exist and each has at least one member |
 
 ## Not covered, and why
 
-- The tests stub the ConfigMgr commands. No test calls a real site. The module calls are not run in the lab.
+- Most tests stub the ConfigMgr commands. Only `LabSite.Flows.Tests.ps1` calls a real site, and it runs only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` are set. CI does not set them, so CI skips it. The two tests that write to the site (F07 with `-Apply -WhatIf`, F08 with `-Apply`) also need `UP_LAB_ALLOW_WRITE=1`. Run it on a lab site only: with that switch it creates two software update groups, two deployments and two device collections (prefix `UPAUDIT-`) and removes them again. The cleanup asks the site again and fails when an object is left.
 - The refresh, the plan and the deploy handlers run inside the window with a site. The tests cover the module calls that they make, not the clicks.
 - The window code of the start script (event handlers, the background run, the dialogs) is not run by the shell logic tests. The window tests open it.
 - The settings save in SuiteCommon is not atomic. The fix belongs in `app-packager-suite`.
