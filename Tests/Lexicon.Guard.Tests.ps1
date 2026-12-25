@@ -147,7 +147,7 @@ Describe 'Module manifests' {
     }
 }
 
-Describe 'Banned names' {
+Describe 'Banned names' -Tag 'Full' {
     It 'finds a seeded banned name in a tracked-file line and keeps format detection apart' {
         $lex = Import-LexiconData -Path (Join-Path $script:LexDir 'configmgr-lexicon.json')
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lexban-' + [guid]::NewGuid().ToString('N'))

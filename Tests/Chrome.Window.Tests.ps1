@@ -149,7 +149,7 @@ AfterAll {
     if ($script:WindowGuard.Allowed) { Close-WpfSession }
 }
 
-Describe 'Chrome <Theme>' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Chrome <Theme>' -Tag 'Full' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
     BeforeAll { $script:M = $script:Measured[$Theme] }
 
     It 'finds every dialog of the app: the dialogs of the script and the dialogs of SuiteCommon that it calls' {

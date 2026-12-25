@@ -59,7 +59,7 @@ BeforeAll {
     }
 }
 
-Describe 'Button states <Theme>' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Button states <Theme>' -Tag 'Full' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
     BeforeAll { $script:Rows = @($script:Measured[$Theme] | ForEach-Object { $_ } | Where-Object { $_.PSObject.Properties['States'] }) }
 
     It 'samples at least 3 buttons and reaches the focus, hover and pressed states' {

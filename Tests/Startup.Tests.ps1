@@ -64,7 +64,7 @@ Describe 'Connect-UpSite input' {
     }
 }
 
-Describe 'Start script start-up order' {
+Describe 'Start script start-up order' -Tag 'Full' {
     BeforeAll {
         $script:Calls = @($script:Ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true))
         $script:Gate = $script:Calls | Where-Object { $_.GetCommandName() -eq 'Test-UpConsoleModule' } | Select-Object -First 1
