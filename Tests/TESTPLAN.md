@@ -31,10 +31,11 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 | View data | `Show.View.Tests.ps1` | The rows that reach the controls, counted on real WPF controls that are not shown: a plan that the module builds from site data in `Show-Plan` (plan, skipped and preview grids, summary text, report, buttons), the results grid of `Show-DeployResult` and the wave list |
 | Capture tool | `GuideCapture.Tests.ps1` | The capture scripts parse, carry no secret and take the lab lock |
 | Capture processes | `ProcessJob.Tests.ps1` | A stop of the app ends its job. A process that records the app as its parent and is not in the job stays alive |
+| Live site flows | `LabSite.Flows.Tests.ps1` | Four flows against a live ConfigMgr site, with no mock: the command line plan (F01), the Build Plan handler and the plan grids (F02), the dry run (F07) and the deploy (F08). The tests read the plan, the update groups and the deployments back with the ConfigMgr cmdlets. They run only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` name a lab site |
 
 ## Not covered, and why
 
-- The tests stub the ConfigMgr commands. No test calls a real site. The module calls are not run in the lab.
+- Most tests stub the ConfigMgr commands. Only `LabSite.Flows.Tests.ps1` calls a real site, and it runs only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` are set. CI does not set them, so CI skips it. Run it on a lab site only: it creates a software update group, a deployment and two device collections and removes them again.
 - The refresh, the plan and the deploy handlers run inside the window with a site. The tests cover the module calls that they make, not the clicks.
 - The window code of the start script (event handlers, the background run, the dialogs) is not run by the shell logic tests. The window tests open it.
 - The settings save in SuiteCommon is not atomic. The fix belongs in `app-packager-suite`.
