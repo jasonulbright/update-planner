@@ -74,7 +74,7 @@ public static class CaptureTestStranger
     $script:RealStart = ${function:Start-JobProcess}
 }
 
-Describe 'A stop of the app ends only the job of the app' {
+Describe 'A stop of the app ends only the job of the app' -Tag 'Full' {
     BeforeAll {
         $script:strangers = New-Object System.Collections.ArrayList
         Set-Variable -Name appDir -Value $TestDrive -Scope Script

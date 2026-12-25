@@ -39,3 +39,11 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 - The refresh, the plan and the deploy handlers run inside the window with a site. The tests cover the module calls that they make, not the clicks.
 - The window code of the start script (event handlers, the background run, the dialogs) is not run by the shell logic tests. The window tests open it.
 - The settings save in SuiteCommon is not atomic. The fix belongs in `app-packager-suite`.
+
+## Tiers
+
+The default run is unchanged: `Invoke-Checks.ps1` and the CI workflow run every test. A `Describe` block that carries the Pester tag `Full` is in the full tier. The tag only marks the block. It removes no test and it changes no test body.
+
+- Full tier (all tests, the default): `Invoke-Pester -Path Tests`, as in `Invoke-Checks.ps1` and `.github/workflows/ci.yml`.
+- Fast tier (every test that has no `Full` tag): set `$config.Filter.ExcludeTag = 'Full'` on the Pester configuration before `Invoke-Pester -Configuration $config`. Run it on a lab computer, as the policy of the owner requires. The fast tier is for a quick check before a push. The release gate stays the full suite.
+- The full tier holds: the window tests (`Window.Tests.ps1` blocks that open a window, `Chrome.Window`, `Density.Window`, `HeaderCasing.Window`, `ButtonStates.Window`), the banned-name scan of `Lexicon.Guard.Tests.ps1`, `GuideCapture.Tests.ps1`, `ProcessJob.Tests.ps1`, the stubbed site connection tests of `UpdatePlannerCommon.Tests.ps1` (`Connect-UpSite`, the console import, `Disconnect-UpSite`), the export list of `UpdatePlannerWindow.Tests.ps1` (`Module surface`) and the start-up order text checks of `Startup.Tests.ps1`.

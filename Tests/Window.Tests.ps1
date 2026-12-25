@@ -90,7 +90,7 @@ BeforeAll {
 
 AfterAll { Close-WpfSession }
 
-Describe 'Main window XAML' -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Main window XAML' -Tag 'Full' -Skip:(-not $script:WindowGuard.Allowed) {
     It 'loads as a MetroWindow with the app title and a minimum size that fits 1024x720' {
         $r = Invoke-WpfSta -Arguments @{ Xaml = $script:AppConfig.Xaml } -Script {
             $w = $null
@@ -152,7 +152,7 @@ Describe 'Window XAML text' {
     }
 }
 
-Describe 'Dialog windows' -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Dialog windows' -Tag 'Full' -Skip:(-not $script:WindowGuard.Allowed) {
     It 'parses the Options dialog as a MetroWindow with named controls' {
         $r = Invoke-WpfSta -Arguments @{ Xaml = $script:DialogXaml[0] } -Script {
             [xml]$x = $Arguments.Xaml
@@ -201,7 +201,7 @@ Describe 'Message boxes' {
     }
 }
 
-Describe 'Message box position' -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Message box position' -Tag 'Full' -Skip:(-not $script:WindowGuard.Allowed) {
     It 'centers the message box on its owner, the <Kind> window, in the <Theme> theme' -ForEach @(
         foreach ($k in 'Main', 'Options') { foreach ($t in 'dark', 'light') { @{ Kind = $k; Theme = $t } } }
     ) {
@@ -222,7 +222,7 @@ Describe 'Message box position' -Skip:(-not $script:WindowGuard.Allowed) {
     }
 }
 
-Describe 'Layout <Theme> <Size>' -ForEach $script:Matrix -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Layout <Theme> <Size>' -Tag 'Full' -ForEach $script:Matrix -Skip:(-not $script:WindowGuard.Allowed) {
     It 'has no clipped text in the <View> view' -ForEach $script:ViewCases {
         $m = ($script:Measured['{0}|{1}' -f $Theme, $Size] | Where-Object View -eq $View)
         $m | Should -Not -BeNullOrEmpty -Because ("the {0} view is measured" -f $View)
@@ -236,7 +236,7 @@ Describe 'Layout <Theme> <Size>' -ForEach $script:Matrix -Skip:(-not $script:Win
     }
 }
 
-Describe 'Contrast <Theme>' -ForEach @(@{ Theme = 'dark' }, @{ Theme = 'light' }) -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Contrast <Theme>' -Tag 'Full' -ForEach @(@{ Theme = 'dark' }, @{ Theme = 'light' }) -Skip:(-not $script:WindowGuard.Allowed) {
     It 'shows every text and control of the <View> view at the contrast standard, enabled and disabled' -ForEach $script:ViewCases {
         $m = ($script:Measured['{0}|{1}' -f $Theme, $script:Design.Key] | Where-Object View -eq $View)
         @($m.Text).Count | Should -BeGreaterThan 3

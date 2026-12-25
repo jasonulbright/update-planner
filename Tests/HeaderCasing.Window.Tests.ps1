@@ -49,7 +49,7 @@ AfterAll {
     if ($script:WindowGuard.Allowed) { Close-WpfSession }
 }
 
-Describe 'Column headers keep the case of their text <Theme>' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Column headers keep the case of their text <Theme>' -Tag 'Full' -ForEach $script:ThemeCases -Skip:(-not $script:WindowGuard.Allowed) {
     It 'finds the column headers of the grids' {
         $h = @($script:Headers[$Theme])
         foreach ($x in $h) { Write-Host ('{0} {1}: header "{2}" draws "{3}"' -f $Theme, $x.View, $x.Header, $x.Drawn) }

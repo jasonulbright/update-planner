@@ -93,7 +93,7 @@ AfterAll {
     if ($script:WindowGuard.Allowed) { Close-WpfSession }
 }
 
-Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Density <Theme> <Size>' -Tag 'Full' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
     It 'sizes every sidebar view button between 34 and 36 px and fits all of them without scrolling' {
         $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
         foreach ($b in $m.Sidebar | Where-Object { $_.Name -ne 'btnOptions' }) { $b.Height | Should -BeIn 34, 35, 36 -Because $b.Name }

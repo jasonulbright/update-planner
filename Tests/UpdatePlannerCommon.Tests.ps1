@@ -482,7 +482,7 @@ Describe 'Test-UpConsoleModule' {
     }
 }
 
-Describe 'Connect-UpSite' {
+Describe 'Connect-UpSite' -Tag 'Full' {
     It 'stops with the plain console message when the module is missing' {
         Mock -ModuleName UpdatePlannerCommon Resolve-ConfigurationManagerModulePath { $null }
         Mock -ModuleName UpdatePlannerCommon New-PSDrive { }
@@ -555,7 +555,7 @@ Describe 'Connect-UpSite' {
     }
 }
 
-Describe 'Connect-UpSite and the import of the console module' {
+Describe 'Connect-UpSite and the import of the console module' -Tag 'Full' {
     # A stand-in in the module scope answers as the import of the console module does for a second saved connection of one
     # site: an error of the import command, which ends the import only under -ErrorAction Stop.
     BeforeEach {
@@ -655,7 +655,7 @@ Describe 'Get-UpLocalComputerIdentity' {
     }
 }
 
-Describe 'Disconnect-UpSite' {
+Describe 'Disconnect-UpSite' -Tag 'Full' {
     It 'goes back to the earlier folder and removes a drive that it created' {
         Mock -ModuleName UpdatePlannerCommon Set-Location { }
         Mock -ModuleName UpdatePlannerCommon Remove-PSDrive { }

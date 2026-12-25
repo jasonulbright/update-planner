@@ -466,7 +466,7 @@ Describe 'Window files' {
     }
 }
 
-Describe 'Module surface' {
+Describe 'Module surface' -Tag 'Full' {
     It 'exports the documented public functions' {
         $arrExported = @((Get-Module -Name UpdatePlannerCommon).ExportedFunctions.Keys | Sort-Object)
         $arrExported | Should -Be @(
