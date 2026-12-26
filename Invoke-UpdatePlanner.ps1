@@ -83,6 +83,7 @@ param (
 #
 # .PARAMETER Apply
 # Create one software update group and one deployment of that group for each wave that holds updates. Supports -WhatIf and asks for confirmation before each wave. Without this switch the script changes nothing on the site.
+# A real run stops when a wave deadline is earlier than now plus the deadline margin. The margin is the DeadlineMarginMinutes setting in UpdatePlanner.prefs.json beside this script: a whole number from 0 to 10080. Without a valid setting it is 60 minutes.
 #
 # .EXAMPLE
 # .\Invoke-UpdatePlanner.ps1 -ComputerName SMS01 -SiteCode ABC -TargetCollection 'Pilot', 'Broad'
@@ -127,7 +128,10 @@ $objPlan = New-UpdatePlan -State $objState -StartDate $StartDate -WaveSpacingDay
 Export-UpdatePlan -Plan $objPlan -Path $OutputPath -WhatIf:$false
 
 if ($Apply) {
-    $hashtableApply = @{ Plan = $objPlan; ComputerName = $ComputerName; Apply = $true }
+    # The deadline margin is the DeadlineMarginMinutes setting in the preferences file beside this script, the file that the window reads.
+    $strPreferencePath = Join-Path -Path (Split-Path -Path $PSCommandPath -Parent) -ChildPath 'UpdatePlanner.prefs.json'
+    $intMarginMinutes = Resolve-UpDeadlineMargin -Preference (Read-UpPreference -Path $strPreferencePath)
+    $hashtableApply = @{ Plan = $objPlan; ComputerName = $ComputerName; Apply = $true; MarginMinutes = $intMarginMinutes }
     if ($PSBoundParameters.ContainsKey('Credential')) {
         $hashtableApply['Credential'] = $Credential
     }
