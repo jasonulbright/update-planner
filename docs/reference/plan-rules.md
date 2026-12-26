@@ -109,6 +109,10 @@ A collection whose ID starts with `SMS` is a built-in collection, for example Al
 - The window checks the plan before the confirmation. The message box **Deploy Blocked** names each such wave. It also blocks a plan in which no wave holds an update.
 - `Invoke-UpdatePlan -Apply` stops with the same message before it opens the site drive. With `-WhatIf` it does not stop.
 
+### Deadline check
+
+Before the tool creates deployments, it computes the dates of each wave again from the plan inputs. It refuses the plan when a wave with updates has a deadline earlier than now plus 60 minutes, an available time after its deadline, or dates that do not match the inputs. `Invoke-UpdatePlan -Apply` stops with the same reasons. With `-WhatIf` it does not stop. The window uses the margin of `DeadlineMarginMinutes`; the command line uses 60 minutes.
+
 ## The plan file
 
 The JSON export is a Suite ring plan. Deployment Helper loads it as a ring plan. See [plan-format.md](plan-format.md).

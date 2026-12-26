@@ -33,6 +33,14 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 | Capture processes | `ProcessJob.Tests.ps1` | A stop of the app ends its job. A process that records the app as its parent and is not in the job stays alive |
 | Live site flows | `LabSite.Flows.Tests.ps1` | Four flows against a live ConfigMgr site, with no mock: the command line plan (F01), the Build Plan handler and the plan grids (F02), the dry run (F07) and the deploy (F08). The tests read the plan, the update groups and the deployments back with the ConfigMgr cmdlets. They run only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` name a lab site and the console module is installed. F07 and F08 write to the site and run only when `UP_LAB_ALLOW_WRITE` is `1`. A skipped test shows the reason. The header of the file lists the preconditions of the site: the device collections `All Workstations`, `All Servers` and `Zone 01` exist and each has at least one member |
 
+## Tests added on 2026-12-23 and after
+
+The counts at the top do not include these files.
+
+| File | What it covers |
+|---|---|
+| `StaGuard.Tests.ps1` | The relaunch of the start script in a single-threaded apartment |
+
 ## Not covered, and why
 
 - Most tests stub the ConfigMgr commands. Only `LabSite.Flows.Tests.ps1` calls a real site, and it runs only when `UP_LAB_PROVIDER` and `UP_LAB_SITE` are set. CI does not set them, so CI skips it. The two tests that write to the site (F07 with `-Apply -WhatIf`, F08 with `-Apply`) also need `UP_LAB_ALLOW_WRITE=1`. Run it on a lab site only: with that switch it creates two software update groups, two deployments and two device collections (prefix `UPAUDIT-`) and removes them again. The cleanup asks the site again and fails when an object is left.
