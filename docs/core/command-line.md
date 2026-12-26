@@ -56,7 +56,7 @@ The script still writes the plan files and overwrites earlier files with the sam
 1. Add `-Apply`. The script reads the site again and builds a new plan. It does not apply the plan of an earlier run. The script asks for a confirmation before each deployment.
 2. Add `-Confirm:$false` to skip the question.
 
-A real run also stops when a wave deadline is earlier than now plus 60 minutes. A built-in collection is refused for a real run. `-Apply -WhatIf` shows the deployment for it.
+A real run also stops when a wave deadline is earlier than now plus the deadline margin. The margin is `DeadlineMarginMinutes` in [Settings](../reference/settings.md), the same setting that the window uses. The script reads it from `UpdatePlanner.prefs.json` in its own folder. Without a valid setting the margin is 60 minutes. A built-in collection is refused for a real run. `-Apply -WhatIf` shows the deployment for it.
 
 ## Options and settings of this page
 

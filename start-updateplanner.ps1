@@ -714,12 +714,8 @@ $btnDryRun.Add_Click({
 
 $btnApply.Add_Click({
     if (-not $script:Plan -or -not $toggleActions.IsOn) { return }
-    # The least time from now to a deadline. A missing or bad setting keeps the default of the module (Q-276).
-    $guardArgs = @{}
-    $marginMinutes = 0
-    if ([int]::TryParse([string]$global:Prefs['DeadlineMarginMinutes'], [ref]$marginMinutes) -and $marginMinutes -ge 0 -and $marginMinutes -le 10080) {
-        $guardArgs['MarginMinutes'] = $marginMinutes
-    }
+    # The least time from now to a deadline. A missing or bad setting gives the default of the module.
+    $guardArgs = @{ MarginMinutes = (Resolve-UpDeadlineMargin -Preference $global:Prefs) }
     $check = Test-UpdatePlanApplyAllowed -Plan $script:Plan @guardArgs
     if (-not $check.IsAllowed) {
         Add-LogLine ('Deploy blocked: {0}' -f ($check.Reasons -join ' '))

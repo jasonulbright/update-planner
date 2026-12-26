@@ -2740,6 +2740,56 @@ function Get-UpPreferenceSiteKey {
     }
 }
 
+function Resolve-UpDeadlineMargin {
+    # .SYNOPSIS
+    # Returns the deadline margin in minutes that the DeadlineMarginMinutes setting gives.
+    #
+    # .DESCRIPTION
+    # The setting is valid when it is a whole number from 0 to 10080. A missing setting or a
+    # setting that is not valid gives the default of the module. The window and the command
+    # line script both call this function, so that one preferences file gives one margin.
+    #
+    # .PARAMETER Preference
+    # The preferences that Read-UpPreference returns.
+    #
+    # .EXAMPLE
+    # $intMargin = Resolve-UpDeadlineMargin -Preference @{ DeadlineMarginMinutes = '120' }
+    #
+    # # $intMargin = 120.
+    #
+    # .EXAMPLE
+    # $intMargin = Resolve-UpDeadlineMargin -Preference @{ DeadlineMarginMinutes = '20000' }
+    #
+    # # $intMargin = 60, the default, because 20000 is more than 10080.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [int] The margin in minutes.
+    #
+    # .NOTES
+    # This function does not support positional parameters.
+    #
+    # Version: 1.0.20261226.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([int])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [AllowNull()]
+        [AllowEmptyCollection()]
+        [System.Collections.IDictionary]$Preference
+    )
+
+    process {
+        $intMargin = 0
+        if ($null -ne $Preference -and [int]::TryParse([string]$Preference['DeadlineMarginMinutes'], [ref]$intMargin) -and $intMargin -ge 0 -and $intMargin -le 10080) {
+            return $intMargin
+        }
+        return [int]$script:UpDeadlineMarginMinutes
+    }
+}
+
 function Get-UpSitePath {
     # .SYNOPSIS
     # Returns the paths of the site stores of Update Planner.
@@ -2912,4 +2962,4 @@ function Save-UpPreference {
 
 #endregion Window support
 
-Export-ModuleMember -Function 'Get-UpdatePlannerState', 'New-UpdatePlan', 'Export-UpdatePlan', 'Invoke-UpdatePlan', 'Get-UpdatePlannerCollection', 'Resolve-UpdatePlannerSetting', 'ConvertTo-UpdatePlanRow', 'ConvertTo-UpdatePlanSkippedRow', 'ConvertTo-UpdatePlanResultRow', 'ConvertTo-UpdatePlanMarkdown', 'ConvertTo-UpdatePlanJson', 'ConvertFrom-UpdatePlanJson', 'Test-UpConsoleModule', 'ConvertTo-UpdatePlanHtml', 'Get-UpdatePlanDeploymentPreview', 'Test-UpdatePlanApplyAllowed', 'Write-UpdatePlanFile', 'Write-UpdatePlanAudit', 'Get-UpPreferenceDefault', 'Get-UpPreferenceSiteKey', 'Get-UpSitePath', 'Read-UpPreference', 'Save-UpPreference', 'Send-UpdatePlanHandoff'
+Export-ModuleMember -Function 'Get-UpdatePlannerState', 'New-UpdatePlan', 'Export-UpdatePlan', 'Invoke-UpdatePlan', 'Get-UpdatePlannerCollection', 'Resolve-UpdatePlannerSetting', 'ConvertTo-UpdatePlanRow', 'ConvertTo-UpdatePlanSkippedRow', 'ConvertTo-UpdatePlanResultRow', 'ConvertTo-UpdatePlanMarkdown', 'ConvertTo-UpdatePlanJson', 'ConvertFrom-UpdatePlanJson', 'Test-UpConsoleModule', 'ConvertTo-UpdatePlanHtml', 'Get-UpdatePlanDeploymentPreview', 'Test-UpdatePlanApplyAllowed', 'Write-UpdatePlanFile', 'Write-UpdatePlanAudit', 'Get-UpPreferenceDefault', 'Get-UpPreferenceSiteKey', 'Resolve-UpDeadlineMargin', 'Get-UpSitePath', 'Read-UpPreference', 'Save-UpPreference', 'Send-UpdatePlanHandoff'

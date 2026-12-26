@@ -472,7 +472,7 @@ Describe 'Module surface' -Tag 'Full' {
         $arrExported | Should -Be @(
             'ConvertFrom-UpdatePlanJson', 'ConvertTo-UpdatePlanHtml', 'ConvertTo-UpdatePlanJson', 'ConvertTo-UpdatePlanMarkdown', 'ConvertTo-UpdatePlanResultRow', 'ConvertTo-UpdatePlanRow',
             'ConvertTo-UpdatePlanSkippedRow', 'Export-UpdatePlan', 'Get-UpdatePlanDeploymentPreview', 'Get-UpdatePlannerCollection',
-            'Get-UpdatePlannerState', 'Get-UpPreferenceDefault', 'Get-UpPreferenceSiteKey', 'Get-UpSitePath', 'Invoke-UpdatePlan', 'New-UpdatePlan', 'Read-UpPreference', 'Resolve-UpdatePlannerSetting',
+            'Get-UpdatePlannerState', 'Get-UpPreferenceDefault', 'Get-UpPreferenceSiteKey', 'Get-UpSitePath', 'Invoke-UpdatePlan', 'New-UpdatePlan', 'Read-UpPreference', 'Resolve-UpdatePlannerSetting', 'Resolve-UpDeadlineMargin',
             'Save-UpPreference', 'Send-UpdatePlanHandoff', 'Test-UpConsoleModule', 'Test-UpdatePlanApplyAllowed', 'Write-UpdatePlanAudit', 'Write-UpdatePlanFile'
         )
     }

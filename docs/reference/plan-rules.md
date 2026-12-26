@@ -111,7 +111,7 @@ A collection whose ID starts with `SMS` is a built-in collection, for example Al
 
 ### Deadline check
 
-Before the tool creates deployments, it computes the dates of each wave again from the plan inputs. It refuses the plan when a wave with updates has a deadline earlier than now plus 60 minutes, an available time after its deadline, or dates that do not match the inputs. `Invoke-UpdatePlan -Apply` stops with the same reasons. With `-WhatIf` it does not stop. The window uses the margin of `DeadlineMarginMinutes`; the command line uses 60 minutes.
+Before the tool creates deployments, it computes the dates of each wave again from the plan inputs. It refuses the plan when a wave with updates has a deadline earlier than now plus the deadline margin, an available time after its deadline, or dates that do not match the inputs. `Invoke-UpdatePlan -Apply` stops with the same reasons. With `-WhatIf` it does not stop. The window and the command-line script `Invoke-UpdatePlanner.ps1` use the margin of `DeadlineMarginMinutes` in [Settings](settings.md). Without a valid setting the margin is 60 minutes.
 
 ## The plan file
 

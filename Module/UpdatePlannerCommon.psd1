@@ -36,6 +36,7 @@
         # Site data (Q-112f)
         'Get-UpPreferenceDefault'
         'Get-UpPreferenceSiteKey'
+        'Resolve-UpDeadlineMargin'
         'Get-UpSitePath'
         'Read-UpPreference'
         'Save-UpPreference'

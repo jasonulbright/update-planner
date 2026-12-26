@@ -26,7 +26,7 @@ Write access for your account to the folder of the script and to your profile fo
 | Lowest Severity | **Plan**, **Lowest Severity** | `Severity` | `All` | **Build Plan** and window close |
 | Most Updates per Wave | **Plan**, **Most Updates per Wave** | `MaxUpdates` | `1000` | **Build Plan** and window close |
 | Include WSUS Counts | **Plan**, **Include WSUS Counts** | `IncludeWsus` | `false` | **Build Plan** and window close |
-| Deadline margin | Not in the window | `DeadlineMarginMinutes` | `60` minutes, from 0 to 10080 | Edit `UpdatePlanner.prefs.json` when the tool is closed |
+| Deadline margin | Not in the window | `DeadlineMarginMinutes` | `60` minutes, from 0 to 10080. A value that is not a whole number in this range gives 60. | Edit `UpdatePlanner.prefs.json` when the tool is closed. The window reads the file at its start. The command-line script reads the file at each run with `-Apply`. |
 | Wave list | **Plan**, wave list | `Waves` (site setting): a list of `<collection ID>\|<name>` | Empty | At the next save of the file: **Build Plan**, **OK** in Options, the theme toggle or window close |
 
 The site settings are `SiteCode`, `SMSProvider` and `Waves`. With a site chosen, the tool saves them in the site data folder, so that each site has its own wave list. The other keys stay in `UpdatePlanner.prefs.json`. A wave list holds collection IDs, which belong to one site.

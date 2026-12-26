@@ -40,6 +40,7 @@ The counts at the top do not include these files.
 | File | What it covers |
 |---|---|
 | `StaGuard.Tests.ps1` | The relaunch of the start script in a single-threaded apartment |
+| `CommandLine.Margin.Tests.ps1` | The `DeadlineMarginMinutes` setting: the values that `Resolve-UpDeadlineMargin` accepts, and the margin that `Invoke-UpdatePlanner.ps1 -Apply` uses. Each command line test runs a copy of the script in a process of its own, with stand-ins for the console check, the site read and the site connection |
 
 ## Not covered, and why
 
