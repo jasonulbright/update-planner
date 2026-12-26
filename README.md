@@ -76,6 +76,7 @@ Update Planner only reads the site until **Enable Actions** is on. With the swit
 
 - **Dry Run** runs the deploy step with `-WhatIf`. The grid shows each deployment that the step would create. Nothing is created.
 - **Deploy...** shows a confirmation with the number of deployments, the site, the provider and each wave. After **Yes**, the tool creates one software update group and one deployment of that group for each wave that holds updates. Each is named `UpdatePlanner <PlanId> <wave name>`.
+- The tool refuses to create deployments when a wave deadline is earlier than now plus 60 minutes. It checks again after you select **Yes**.
 - To undo a run, delete the deployments and the groups whose name holds the plan ID. The tool never edits or deletes an existing deployment or group.
 - The tool does not create deployment packages and does not download content. Review a created deployment in the console before a real rollout. See [docs/reference/plan-rules.md](docs/reference/plan-rules.md).
 

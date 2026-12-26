@@ -43,6 +43,9 @@ None.
 | Add at least one wave collection. | Dialog **Build Plan** | The wave list is empty. | Add a wave collection. |
 | A collection is in the wave list more than once. | Dialog **Build Plan** | The saved wave list holds the same collection twice. | Remove the duplicate. |
 | <name> is already in the wave list. | Log | You added a collection that is in the list. | None. |
+| `<wave>: the deadline <date and time> is earlier than now (<date and time>) plus <n> minutes. Set a later start date or more days to the deadline.` | Message box **Deploy Blocked** and log | The deadline of the wave is too near or past. | Change the dates and build the plan again. |
+| `<wave>: the available time <date and time> is after the deadline <date and time>.` | Message box **Deploy Blocked** and log | The wave dates are in the wrong order. | Build the plan again. |
+| `<wave>: the dates of the wave (...) do not match the plan inputs (...). Build the plan again.` | Message box **Deploy Blocked** and log | The plan file was changed. | Build the plan again. |
 | The step failed. The log file has the details. | Log and status bar | A step failed. The log file holds the error text of the site or of the ConfigurationManager module. | Review the log file. Check the SMS Provider name and the rights. |
 | The step failed. Check the site code, the SMS Provider and your account rights in Options. The log file has the details. | Message box **Step Failed** | The same. | The same. |
 | Cannot open site `<site code>` on `<provider>`. Check the site code and the SMS Provider name in Options, and the account rights. `<text>` | Log file | The site drive did not open: a wrong site code or provider name, no route to the provider, or no rights. | Check the values in **Options** and the account rights. |

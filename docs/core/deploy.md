@@ -55,7 +55,7 @@ A dry run writes one record to the action log. See [Files and logs](../reference
    ```text
    Create <n> software update groups and <n> deployments on site <site code> (provider <SMS Provider>)?
 
-   <collection>: <number> updates, <start> to <deadline>
+   <collection>: <number> updates. Available <date and time>. Required deadline <date and time>.
 
    This changes the site. To undo, delete the deployments and the software update groups whose name holds the plan ID <plan ID>. Update Planner never edits or deletes an existing deployment or group.
    ```
@@ -66,9 +66,21 @@ A dry run writes one record to the action log. See [Files and logs](../reference
 
 ![The Deploy page after No](../images/deploy-cancelled.png)
 
+After **Yes**, the tool checks the plan again. When a check now fails, the message box **Deploy Blocked** shows the reason and the tool creates nothing.
+
 After **Yes**, the lower grid shows one row for each wave with **Created** and the assignment ID, or **Failed** and the message. The status bar shows "Apply finished: <n> created, <n> failed." The action log gets one record.
 
 To undo a run, delete the deployments and the software update groups whose name holds the plan ID. Review a created deployment in the console before a real rollout.
+
+### Dates that block a deployment
+
+**Deploy...** is blocked for a wave that holds updates when:
+
+- the deadline is earlier than now plus 60 minutes. Set a later start date or more days to the deadline.
+- the available time is after the deadline.
+- the dates of the wave do not match the plan inputs (start date, days between waves, days to deadline). Build the plan again.
+
+The message names the wave and its dates. The same checks apply to a plan file that you open. Change the 60 minute margin with `DeadlineMarginMinutes` in [Settings](../reference/settings.md).
 
 ### Deploy to a built-in collection
 
