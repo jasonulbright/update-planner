@@ -4,6 +4,10 @@ All notable changes to Update Planner are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.26.0028] - 2026-12-26
+
+## 1 deadline check now uses the setting
+
 ### Fixed
 
 - Use the DeadlineMarginMinutes setting for the deadline check of the command-line script. Before, the script always used 60 minutes.
