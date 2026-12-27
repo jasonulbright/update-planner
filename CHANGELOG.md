@@ -8,6 +8,7 @@ All notable changes to Update Planner are documented in this file.
 
 - Never remove or change the capture lock of another owner.
 - Stop a guide capture that loses its lock, and keep other files.
+- Clean up without an error when the capture lock file is removed.
 - Keep app run output out of the guard tests.
 
 ## [2026.12.26.0028] - 2026-12-26
