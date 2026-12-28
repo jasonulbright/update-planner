@@ -10,6 +10,7 @@ All notable changes to Update Planner are documented in this file.
 - Stop a guide capture that loses its lock, and keep other files.
 - Clean up without an error when the capture lock file is removed.
 - Keep app run output out of the guard tests.
+- Remove test stubs correctly in Windows PowerShell 5.1.
 
 ## [2026.12.26.0028] - 2026-12-26
 
